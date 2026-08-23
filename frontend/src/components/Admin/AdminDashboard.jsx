@@ -1,0 +1,452 @@
+import { useEffect, useState } from 'react';
+import {
+  FaBox,
+  FaChartLine,
+  FaCheckCircle,
+  FaClock,
+  FaPlus,
+  FaSearch,
+  FaStore,
+  FaUnlock,
+  FaUserSlash,
+  FaUsers,
+} from 'react-icons/fa';
+import { getAccessToken } from '../../api/tokenStore';
+import { dashboardStatsRequest } from '../../api/dashboardApi';
+import {
+  searchReservationsRequest,
+  markPickedUpRequest,
+  markNotPickedUpRequest,
+} from '../../api/reservationApi';
+import { listStudentsRequest, unblockStudentRequest } from '../../api/studentAdminApi';
+import Header from '../UI/Header';
+import AdminNav from './Sidebar';
+import ProductForm from './ProductForm';
+import ProductList from './ProductList';
+
+const RESERVATION_STATUS_TO_BACKEND = {
+  confirmed: 'CONFIRMED',
+  completed: 'PICKED_UP',
+  cancelled: 'CANCELLED',
+  not_picked_up: 'NOT_PICKED_UP',
+};
+
+const RESERVATION_STATUS_FROM_BACKEND = {
+  CONFIRMED: 'confirmed',
+  PICKED_UP: 'completed',
+  CANCELLED: 'cancelled',
+  NOT_PICKED_UP: 'not_picked_up',
+};
+
+const normalizeReservation = (r) => ({
+  id: r.id,
+  productName: r.productName,
+  image: r.productImageUrl || '',
+  quantity: r.quantity,
+  price: r.totalPrice,
+  pickupDate: r.pickupDate,
+  pickupTime: r.pickupTime,
+  status: RESERVATION_STATUS_FROM_BACKEND[r.status] || r.status?.toLowerCase(),
+  studentId: r.studentId,
+  studentName: r.studentName,
+  studentEmail: r.studentEmail,
+  studentProfilePicture: r.studentProfilePicture || '',
+});
+
+const statusLabels = {
+  confirmed: 'Confirmada',
+  cancelled: 'Cancelada',
+  completed: 'Retirada',
+  not_picked_up: 'Não retirada',
+  expired: 'Expirada',
+  blocked: 'Bloqueada',
+};
+
+const statusClasses = {
+  confirmed: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-red-100 text-red-700',
+  completed: 'bg-slate-100 text-slate-700',
+  not_picked_up: 'bg-orange-100 text-orange-800',
+  expired: 'bg-orange-100 text-orange-800',
+  blocked: 'bg-red-100 text-red-800',
+};
+
+const formatCurrency = (value) => `R$ ${Number(value || 0).toFixed(2).replace('.', ',')}`;
+const formatDate = (value) => {
+  if (!value) return 'Data não informada';
+  const [year, month, day] = value.split('-');
+  return year && month && day ? `${day}/${month}/${year}` : value;
+};
+
+export default function AdminDashboard() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [stats, setStats] = useState(null);
+  const [students, setStudents] = useState([]);
+  const [reservationSearch, setReservationSearch] = useState('');
+  const [reservationStatus, setReservationStatus] = useState('all');
+  const [page, setPage] = useState(1);
+  const [reservationPage, setReservationPage] = useState({ content: [], totalPages: 1 });
+
+  const loadStats = () => {
+    dashboardStatsRequest(getAccessToken())
+      .then(setStats)
+      .catch(() => {});
+  };
+
+  const loadStudents = () => {
+    listStudentsRequest(getAccessToken())
+      .then(setStudents)
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadStats();
+    loadStudents();
+  }, []);
+
+  const loadReservationsPage = () => {
+    searchReservationsRequest(
+      {
+        search: reservationSearch,
+        status: reservationStatus === 'all' ? undefined : RESERVATION_STATUS_TO_BACKEND[reservationStatus],
+        page: page - 1,
+        size: 6,
+      },
+      getAccessToken()
+    )
+      .then((result) =>
+        setReservationPage({
+          content: result.content.map(normalizeReservation),
+          totalPages: Math.max(1, result.totalPages),
+        })
+      )
+      .catch(() => setReservationPage({ content: [], totalPages: 1 }));
+  };
+
+  useEffect(() => {
+    if (activeTab === 'reservations') loadReservationsPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, reservationSearch, reservationStatus, page]);
+
+  const markNotPickedUp = async (reservation) => {
+    try {
+      await markNotPickedUpRequest(reservation.id, getAccessToken());
+      loadReservationsPage();
+      loadStats();
+      loadStudents();
+    } catch {
+      // melhor esforco: a listagem so nao atualiza, o admin pode tentar de novo
+    }
+  };
+
+  const markPickedUp = async (reservation) => {
+    try {
+      await markPickedUpRequest(reservation.id, getAccessToken());
+      loadReservationsPage();
+      loadStats();
+    } catch {
+      // idem
+    }
+  };
+
+  const handleUnblock = async (student) => {
+    try {
+      await unblockStudentRequest(student.id, getAccessToken());
+      loadStudents();
+      loadStats();
+    } catch {
+      // idem
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <Header title="Cantina do Neném" />
+      <AdminNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <main className="p-4 sm:p-6 lg:p-8">
+        {activeTab === 'dashboard' && (
+          <>
+            <StatsGrid stats={stats || {}} />
+            <ShortcutsRow students={students} setActiveTab={setActiveTab} />
+          </>
+        )}
+
+        {activeTab === 'products' && <ProductList />}
+        {activeTab === 'newProduct' && <ProductForm />}
+        {activeTab === 'reservations' && (
+          <ReservationManager
+            reservations={reservationPage.content}
+            search={reservationSearch}
+            setSearch={setReservationSearch}
+            status={reservationStatus}
+            setStatus={setReservationStatus}
+            page={page}
+            setPage={setPage}
+            totalPages={reservationPage.totalPages}
+            onPickedUp={markPickedUp}
+            onNotPickedUp={markNotPickedUp}
+          />
+        )}
+        {activeTab === 'students' && <StudentsPanel students={students} onUnblock={handleUnblock} />}
+      </main>
+    </div>
+  );
+}
+
+function StatsGrid({ stats }) {
+  return (
+    <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatCard label="Produtos Ativos" value={stats.activeProducts} icon={<FaStore />} />
+      <StatCard label="Retiradas Pendentes" value={stats.pendingPickups} icon={<FaClock />} />
+      <StatCard label="Receita" value={formatCurrency(stats.revenue)} icon={<FaChartLine />} />
+      <StatCard label="Alunos Bloqueados" value={stats.blockedStudents} icon={<FaUserSlash />} />
+    </div>
+  );
+}
+
+function StatCard({ label, value, icon }) {
+  return (
+    <article className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition hover:border-primary-100 hover:shadow-md">
+      <div className="flex min-h-16 items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-bold leading-snug text-gray-500">{label}</p>
+          <p className="mt-1 break-words text-2xl font-extrabold text-gray-900">{value}</p>
+        </div>
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary-50 text-lg text-primary-700">
+          {icon}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ShortcutsRow({ students, setActiveTab }) {
+  const blockedStudents = students.filter((student) => student.blocked).length;
+
+  return (
+    <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
+      <h2 className="text-lg font-extrabold text-gray-900">Atalhos</h2>
+      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        <DashboardShortcut
+          icon={<FaBox />}
+          label="Ver reservas"
+          description="Acompanhar retiradas e status."
+          onClick={() => setActiveTab('reservations')}
+        />
+        <DashboardShortcut
+          icon={<FaUsers />}
+          label="Ver alunos"
+          description={`${students.length} aluno(s), ${blockedStudents} bloqueado(s).`}
+          onClick={() => setActiveTab('students')}
+        />
+        <DashboardShortcut
+          icon={<FaPlus />}
+          label="Novo produto"
+          description="Cadastrar item no cardápio."
+          onClick={() => setActiveTab('newProduct')}
+        />
+      </div>
+    </section>
+  );
+}
+
+function DashboardShortcut({ icon, label, description, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full items-center gap-3 rounded-lg border border-gray-100 bg-gray-50 p-3 text-left transition hover:border-primary-100 hover:bg-primary-50"
+    >
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-primary-700 shadow-sm transition group-hover:bg-primary-700 group-hover:text-white">
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span className="block font-extrabold text-gray-900">{label}</span>
+        <span className="block text-sm leading-snug text-gray-500">{description}</span>
+      </span>
+    </button>
+  );
+}
+
+function ReservationManager({
+  reservations,
+  search,
+  setSearch,
+  status,
+  setStatus,
+  page,
+  setPage,
+  totalPages,
+  onPickedUp,
+  onNotPickedUp,
+}) {
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+      <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div>
+          <h2 className="text-xl font-extrabold text-gray-900">Gerenciar Reservas</h2>
+          <p className="text-sm text-gray-500">Acompanhe alunos, produtos, status e retiradas.</p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+          <label className="relative">
+            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Buscar reserva..."
+              className="h-11 w-full rounded-xl border border-gray-200 pl-10 pr-3 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            />
+          </label>
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            className="h-11 rounded-xl border border-gray-200 px-3 text-sm outline-none focus:border-primary-500"
+          >
+            <option value="all">Todos</option>
+            {Object.entries(statusLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {reservations.length === 0 ? (
+        <p className="rounded-xl bg-gray-50 p-5 text-sm text-gray-500">Nenhuma reserva encontrada.</p>
+      ) : (
+        <div className="space-y-3">
+          {reservations.map((reservation) => (
+            <ReservationRow
+              key={reservation.id}
+              reservation={reservation}
+              onPickedUp={() => onPickedUp(reservation)}
+              onNotPickedUp={() => onNotPickedUp(reservation)}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="mt-5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setPage(Math.max(1, page - 1))}
+          disabled={page === 1}
+          className="btn-secondary disabled:opacity-50"
+        >
+          Anterior
+        </button>
+        <span className="text-sm font-bold text-gray-500">
+          {page} / {totalPages}
+        </span>
+        <button
+          type="button"
+          onClick={() => setPage(Math.min(totalPages, page + 1))}
+          disabled={page === totalPages}
+          className="btn-secondary disabled:opacity-50"
+        >
+          Próxima
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function ReservationRow({ reservation, onPickedUp, onNotPickedUp }) {
+  return (
+    <article className="grid gap-4 rounded-2xl border border-gray-100 bg-gray-50 p-4 lg:grid-cols-[1.2fr_1fr_auto] lg:items-center">
+      <div className="flex items-center gap-3">
+        <Avatar src={reservation.studentProfilePicture} name={reservation.studentName} />
+        <div className="min-w-0">
+          <p className="font-extrabold text-gray-900">{reservation.studentName || 'Aluno'}</p>
+          <p className="truncate text-xs text-gray-500">{reservation.studentEmail || 'E-mail não informado'}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        {reservation.image && (
+          <img src={reservation.image} alt={reservation.productName} className="h-14 w-14 rounded-xl object-cover" />
+        )}
+        <div>
+          <p className="font-bold text-gray-900">{reservation.productName}</p>
+          <p className="text-sm text-gray-500">
+            {reservation.quantity} un • {formatCurrency(reservation.price)}
+          </p>
+          <p className="text-xs text-gray-500">
+            {formatDate(reservation.pickupDate)} às {reservation.pickupTime || reservation.time}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-bold ${
+            statusClasses[reservation.status] || 'bg-gray-100 text-gray-800'
+          }`}
+        >
+          {statusLabels[reservation.status] || 'Confirmada'}
+        </span>
+        {reservation.status === 'confirmed' && (
+          <>
+            <button type="button" onClick={onPickedUp} className="btn-secondary">
+              <FaCheckCircle />
+              Retirada
+            </button>
+            <button type="button" onClick={onNotPickedUp} className="btn-secondary text-orange-700">
+              Não retirada
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function StudentsPanel({ students, onUnblock }) {
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+      <h2 className="text-xl font-extrabold text-gray-900">Alunos</h2>
+      <div className="mt-4 space-y-3">
+        {students.length === 0 ? (
+          <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Nenhum aluno cadastrado.</p>
+        ) : (
+          students.map((student) => (
+            <div key={student.id} className="flex flex-col gap-3 rounded-xl bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <Avatar src={student.profilePicture} name={student.name} />
+                <div>
+                  <p className="font-bold text-gray-900">{student.name}</p>
+                  <p className="text-xs text-gray-500">{student.email}</p>
+                  <p className="text-xs font-semibold text-gray-500">{student.absences || 0} ausência(s)</p>
+                </div>
+              </div>
+              {student.blocked ? (
+                <button type="button" onClick={() => onUnblock(student)} className="btn-primary">
+                  <FaUnlock />
+                  Desbloquear
+                </button>
+              ) : (
+                <span className="w-fit rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
+                  Liberado
+                </span>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Avatar({ src, name }) {
+  return (
+    <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-100 text-sm font-extrabold text-primary-800">
+      {src ? <img src={src} alt={name || 'Perfil'} className="h-full w-full object-cover" /> : (name || 'A').slice(0, 1)}
+    </div>
+  );
+}

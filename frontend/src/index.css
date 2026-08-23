@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply box-border;
+  }
+  
+  body {
+    @apply bg-cantina-beige text-gray-900 antialiased;
+    font-family: 'Open Sans', sans-serif;
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 py-2 font-bold text-white transition-all duration-200 hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-800;
+  }
+
+  .input-field {
+    @apply h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100;
+  }
+  
+  .product-card {
+    @apply bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden;
+  }
+  
+  .tag-gluten {
+    @apply bg-red-50 text-red-600 text-[10px] font-bold px-2 py-1 rounded-md;
+  }
+  
+  .tag-lactose {
+    @apply bg-red-50 text-red-600 text-[10px] font-bold px-2 py-1 rounded-md;
+  }
+  
+  .tag-sem-gluten {
+    @apply bg-emerald-50 text-emerald-600 text-[10px] font-bold px-2 py-1 rounded-md;
+  }
+  
+  .tag-sem-lactose {
+    @apply bg-emerald-50 text-emerald-600 text-[10px] font-bold px-2 py-1 rounded-md;
+  }
+  
+  .tag-sem-acucar {
+    @apply bg-yellow-50 text-yellow-700 text-[10px] font-bold px-2 py-1 rounded-md;
+  }
+}

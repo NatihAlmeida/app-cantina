@@ -1,0 +1,150 @@
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useEffect, useState } from 'react';
+import { ApiError } from '../api/httpClient';
+import {
+  loginRequest,
+  registerRequest,
+  refreshRequest,
+  logoutRequest,
+  forgotPasswordRequest,
+  resetPasswordRequest,
+  updateProfileRequest,
+  changePasswordRequest,
+} from '../api/authApi';
+import { getAccessToken, setAccessToken } from '../api/tokenStore';
+
+export const AuthContext = createContext();
+
+const STORAGE_KEYS = {
+  session: 'authSession',
+  refreshToken: 'cantina.refreshToken',
+};
+
+const normalizeUser = (backendUser) => {
+  if (!backendUser) return null;
+  return { ...backendUser, role: backendUser.role?.toLowerCase() };
+};
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(() =>
+    Boolean(localStorage.getItem(STORAGE_KEYS.refreshToken))
+  );
+
+  useEffect(() => {
+    const storedRefreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
+    if (!storedRefreshToken) return;
+
+    refreshRequest(storedRefreshToken)
+      .then((data) => {
+        setAccessToken(data.accessToken);
+        localStorage.setItem(STORAGE_KEYS.refreshToken, data.refreshToken);
+        setUser(normalizeUser(data.user));
+      })
+      .catch(() => {
+        localStorage.removeItem(STORAGE_KEYS.refreshToken);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const login = async (email, password, requestedRole = 'student') => {
+    setLoading(true);
+    try {
+      const data = await loginRequest(email.trim(), password, requestedRole);
+      setAccessToken(data.accessToken);
+      localStorage.setItem(STORAGE_KEYS.refreshToken, data.refreshToken);
+      const publicUser = normalizeUser(data.user);
+      setUser(publicUser);
+      return { success: true, user: publicUser };
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Erro inesperado.';
+      return { success: false, message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const registerStudent = async ({ name, email, matricula, password }) => {
+    setLoading(true);
+    try {
+      const data = await registerRequest({ name, email, matricula, password });
+      setAccessToken(data.accessToken);
+      localStorage.setItem(STORAGE_KEYS.refreshToken, data.refreshToken);
+      const publicUser = normalizeUser(data.user);
+      setUser(publicUser);
+      return { success: true, user: publicUser };
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Erro inesperado.';
+      return { success: false, message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateProfile = async (profileData) => {
+    try {
+      const data = await updateProfileRequest(
+        { name: profileData.name, profilePicture: profileData.profilePicture },
+        getAccessToken()
+      );
+      setUser(normalizeUser(data));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    try {
+      await changePasswordRequest({ currentPassword, newPassword }, getAccessToken());
+      return { success: true, message: 'Senha alterada com sucesso.' };
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Erro inesperado.';
+      return { success: false, message };
+    }
+  };
+
+  const requestPasswordReset = async (email) => {
+    try {
+      await forgotPasswordRequest(email.trim());
+    } catch {
+      // resposta do backend e sempre 202 generica; erro de rede tambem nao deve vazar se a conta existe
+    }
+    return true;
+  };
+
+  const resetPassword = async (token, newPassword) => {
+    try {
+      await resetPasswordRequest(token, newPassword);
+      return { success: true, message: 'Senha redefinida com sucesso. Faça login novamente.' };
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Erro inesperado.';
+      return { success: false, message };
+    }
+  };
+
+  const logout = () => {
+    const token = getAccessToken();
+    localStorage.removeItem(STORAGE_KEYS.session);
+    localStorage.removeItem(STORAGE_KEYS.refreshToken);
+    setAccessToken(null);
+    setUser(null);
+    if (token) {
+      logoutRequest(token).catch(() => {});
+    }
+  };
+
+  const value = {
+    user,
+    login,
+    logout,
+    loading,
+    updateProfile,
+    changePassword,
+    requestPasswordReset,
+    resetPassword,
+    registerStudent,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};

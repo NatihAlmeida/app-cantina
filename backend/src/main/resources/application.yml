@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: cantina-api
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cantina}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+    hibernate:
+      # dev/homologacao: o Hibernate cria e evolui o schema sozinho.
+      # Em producao troque para "validate" e passe a versionar o schema com Flyway.
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc.time_zone: America/Sao_Paulo
+        format_sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
+
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+        transport.protocol: smtp
+    test-connection: false
+
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  jwt:
+    # Base64 de no minimo 32 bytes. Gere com: openssl rand -base64 48
+    secret: ${JWT_SECRET:Y2FudGluYS1kby1uZW5lbS1kZXYtc2VjcmV0LXRyb2NhLWVtLXByb2R1Y2Fv}
+    access-token-minutes: ${JWT_ACCESS_MINUTES:30}
+    refresh-token-days: ${JWT_REFRESH_DAYS:7}
+    stream-ticket-seconds: ${JWT_STREAM_TICKET_SECONDS:60}
+    issuer: cantina-api
+
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+  mail:
+    from: ${MAIL_FROM:nao-responda@cantinadonenem.com.br}
+    from-name: ${MAIL_FROM_NAME:Cantina do Neném}
+    # Base do front-end usada para montar o link do e-mail de recuperacao
+    reset-password-url: ${RESET_PASSWORD_URL:http://localhost:5173/redefinir-senha}
+    reset-token-minutes: ${RESET_TOKEN_MINUTES:30}
+    enabled: ${MAIL_ENABLED:false}
+
+  # Regras de negocio da cantina (espelham o que hoje esta no ProductContext.jsx)
+  canteen:
+    reservation-deadline: ${RESERVATION_DEADLINE:13:00}
+    pickup-start: ${PICKUP_START:18:00}
+    pickup-end: ${PICKUP_END:21:00}
+    absence-limit: ${ABSENCE_LIMIT:3}
+    timezone: America/Sao_Paulo
+
+  seed:
+    admin:
+      enabled: ${SEED_ADMIN_ENABLED:true}
+      name: ${SEED_ADMIN_NAME:Administrador da Cantina}
+      email: ${SEED_ADMIN_EMAIL:admin@cantinadonenem.com.br}
+      matricula: ${SEED_ADMIN_MATRICULA:0001}
+      password: ${SEED_ADMIN_PASSWORD:}
+
+logging:
+  level:
+    com.cantina.api: ${LOG_LEVEL:INFO}
