@@ -16,7 +16,7 @@ chmod 600 "$ENV_FILE"
 set_value() {
   local key="$1" value="$2"
   if grep -q "^${key}=" "$ENV_FILE"; then
-    python - "$ENV_FILE" "$key" "$value" <<'PY'
+    python3 - "$ENV_FILE" "$key" "$value" <<'PY'
 from pathlib import Path
 import sys
 path=Path(sys.argv[1]); key=sys.argv[2]; value=sys.argv[3]

@@ -10,7 +10,7 @@ chmod 600 .env
 
 set_value() {
   local key="$1" value="$2"
-  python - .env "$key" "$value" <<'PY'
+  python3 - .env "$key" "$value" <<'PY'
 from pathlib import Path
 import sys
 path=Path(sys.argv[1]); key=sys.argv[2]; value=sys.argv[3]
