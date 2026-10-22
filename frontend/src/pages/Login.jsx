@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaEnvelope, FaLock, FaShieldAlt } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
+import RequiredLabel from '../components/UI/RequiredLabel';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -45,30 +46,36 @@ export default function Login() {
         </div>
 
         <form onSubmit={handleStudentLogin} className="space-y-4">
-          <label className="relative block">
-            <FaEnvelope className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-primary-700" />
-            <input
-              type="email"
-              className="h-14 w-full rounded-xl border-0 bg-gray-100 pl-12 pr-4 text-base text-gray-700 outline-none ring-2 ring-transparent transition placeholder:text-gray-500 focus:bg-white focus:ring-primary-200"
-              placeholder="E-mail"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
+          <label className="block">
+            <RequiredLabel className="mb-1 block text-xs font-bold uppercase text-gray-600">E-mail</RequiredLabel>
+            <div className="relative">
+              <FaEnvelope className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-primary-700" />
+              <input
+                type="email"
+                className="h-14 w-full rounded-xl border-0 bg-gray-100 pl-12 pr-4 text-base text-gray-700 outline-none ring-2 ring-transparent transition placeholder:text-gray-500 focus:bg-white focus:ring-primary-200"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
           </label>
 
-          <label className="relative block">
-            <FaLock className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-primary-700" />
-            <input
-              type="password"
-              className="h-14 w-full rounded-xl border-0 bg-gray-100 pl-12 pr-4 text-base text-gray-700 outline-none ring-2 ring-transparent transition placeholder:text-gray-500 focus:bg-white focus:ring-primary-200"
-              placeholder="Senha"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
+          <label className="block">
+            <RequiredLabel className="mb-1 block text-xs font-bold uppercase text-gray-600">Senha</RequiredLabel>
+            <div className="relative">
+              <FaLock className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-primary-700" />
+              <input
+                type="password"
+                className="h-14 w-full rounded-xl border-0 bg-gray-100 pl-12 pr-4 text-base text-gray-700 outline-none ring-2 ring-transparent transition placeholder:text-gray-500 focus:bg-white focus:ring-primary-200"
+                placeholder="Sua senha"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,7 +183,7 @@ function AdminLoginModal({ isOpen, onClose, login, loading }) {
 
           <form onSubmit={handleAdminLogin} className="space-y-4">
             <label className="relative block">
-              <span className="block text-sm font-bold text-gray-700 mb-1">E-mail</span>
+              <RequiredLabel className="block text-sm font-bold text-gray-700 mb-1">E-mail</RequiredLabel>
               <input
                 type="email"
                 className="h-12 w-full rounded-xl border border-gray-200 px-4 text-base text-gray-700 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
@@ -189,7 +196,7 @@ function AdminLoginModal({ isOpen, onClose, login, loading }) {
             </label>
 
             <label className="relative block">
-              <span className="block text-sm font-bold text-gray-700 mb-1">Senha</span>
+              <RequiredLabel className="block text-sm font-bold text-gray-700 mb-1">Senha</RequiredLabel>
               <input
                 type="password"
                 className="h-12 w-full rounded-xl border border-gray-200 px-4 text-base text-gray-700 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"

@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaArrowLeft, FaEnvelope, FaIdCard, FaLock, FaUser } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
+import RequiredLabel from '../components/UI/RequiredLabel';
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -90,7 +91,7 @@ export default function Register() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="relative block">
-            <span className="block text-xs font-bold uppercase text-gray-600 mb-1">Nome completo</span>
+            <RequiredLabel className="block text-xs font-bold uppercase text-gray-600 mb-1">Nome completo</RequiredLabel>
             <div className="relative">
               <FaUser className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary-700" />
               <input
@@ -105,7 +106,7 @@ export default function Register() {
           </label>
 
           <label className="relative block">
-            <span className="block text-xs font-bold uppercase text-gray-600 mb-1">E-mail</span>
+            <RequiredLabel className="block text-xs font-bold uppercase text-gray-600 mb-1">E-mail</RequiredLabel>
             <div className="relative">
               <FaEnvelope className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary-700" />
               <input
@@ -121,7 +122,7 @@ export default function Register() {
           </label>
 
           <label className="relative block">
-            <span className="block text-xs font-bold uppercase text-gray-600 mb-1">Matrícula</span>
+            <RequiredLabel className="block text-xs font-bold uppercase text-gray-600 mb-1">Matrícula</RequiredLabel>
             <div className="relative">
               <FaIdCard className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary-700" />
               <input
@@ -136,7 +137,7 @@ export default function Register() {
           </label>
 
           <label className="relative block">
-            <span className="block text-xs font-bold uppercase text-gray-600 mb-1">Senha</span>
+            <RequiredLabel className="block text-xs font-bold uppercase text-gray-600 mb-1">Senha</RequiredLabel>
             <div className="relative">
               <FaLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary-700" />
               <input
@@ -152,7 +153,7 @@ export default function Register() {
           </label>
 
           <label className="relative block">
-            <span className="block text-xs font-bold uppercase text-gray-600 mb-1">Confirmar senha</span>
+            <RequiredLabel className="block text-xs font-bold uppercase text-gray-600 mb-1">Confirmar senha</RequiredLabel>
             <div className="relative">
               <FaLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary-700" />
               <input

@@ -10,6 +10,7 @@ import {
 } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import Header from '../components/UI/Header';
+import RequiredLabel from '../components/UI/RequiredLabel';
 
 export default function Settings() {
   const { user, updateProfile, changePassword } = useContext(AuthContext);
@@ -133,7 +134,7 @@ export default function Settings() {
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="text-sm font-bold text-gray-600">Nome</span>
+                  <RequiredLabel className="text-sm font-bold text-gray-600">Nome</RequiredLabel>
                   <input
                     type="text"
                     value={profileForm.name}
@@ -261,7 +262,7 @@ function InfoCard({ icon, label, value, pill = false }) {
 function PasswordInput({ label, value, onChange }) {
   return (
     <label className="block">
-      <span className="text-sm font-bold text-gray-600">{label}</span>
+      <RequiredLabel className="text-sm font-bold text-gray-600">{label}</RequiredLabel>
       <input
         type="password"
         value={value}

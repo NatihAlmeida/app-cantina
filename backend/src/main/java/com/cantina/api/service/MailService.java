@@ -1,9 +1,12 @@
 package com.cantina.api.service;
 
 import com.cantina.api.config.AppProperties;
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -49,9 +52,13 @@ public class MailService {
             helper.setText(buildHtml(name, link, properties.mail().resetTokenMinutes()), true);
             mailSender.send(message);
             log.info("E-mail de recuperacao enviado para {}", mask(to));
-        } catch (Exception ex) {
-            // Nunca propagamos: falha de SMTP nao pode virar erro 500 no login.
-            log.error("Falha ao enviar e-mail de recuperacao para {}", mask(to), ex);
+        } catch (MailAuthenticationException ex) {
+            // A requisicao continua 202 para nao revelar se o e-mail existe.
+            log.error("SMTP ERRO: autenticacao recusada ao enviar recuperacao para {}. Confira SMTP_USERNAME e a senha de app.", mask(to));
+            log.debug("Detalhes da autenticacao SMTP", ex);
+        } catch (MailException | MessagingException | UnsupportedEncodingException ex) {
+            log.error("SMTP ERRO: falha ao enviar recuperacao para {}: {}", mask(to), conciseMessage(ex));
+            log.debug("Detalhes do envio SMTP", ex);
         }
     }
 
@@ -71,6 +78,18 @@ public class MailService {
               </p>
             </div>
             """.formatted(name, link, minutes);
+    }
+
+    private String conciseMessage(Throwable error) {
+        Throwable current = error;
+        String last = error.getMessage();
+        while (current.getCause() != null) {
+            current = current.getCause();
+            if (current.getMessage() != null && !current.getMessage().isBlank()) {
+                last = current.getMessage();
+            }
+        }
+        return last == null || last.isBlank() ? "erro de transporte SMTP" : last.replaceAll("[\r\n]+", " ");
     }
 
     private String mask(String email) {

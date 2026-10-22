@@ -14,6 +14,13 @@ import java.util.List;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
+    interface ProductSalesProjection {
+        Long getProductId();
+        String getProductName();
+        Long getQuantitySold();
+        BigDecimal getRevenue();
+    }
+
     List<Reservation> findAllByStudentIdOrderByCreatedAtDesc(Long studentId);
 
     long countByStatus(ReservationStatus status);
@@ -38,8 +45,19 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     @Query("""
         select coalesce(sum(r.totalPrice), 0) from Reservation r
-        where r.status in (com.cantina.api.domain.ReservationStatus.CONFIRMED,
-                           com.cantina.api.domain.ReservationStatus.PICKED_UP)
+        where r.status = com.cantina.api.domain.ReservationStatus.PICKED_UP
     """)
     BigDecimal totalRevenue();
+
+    @Query("""
+        select r.product.id as productId,
+               r.product.name as productName,
+               sum(r.quantity) as quantitySold,
+               sum(r.totalPrice) as revenue
+        from Reservation r
+        where r.status = com.cantina.api.domain.ReservationStatus.PICKED_UP
+        group by r.product.id, r.product.name
+        order by sum(r.quantity) desc, r.product.name asc
+    """)
+    List<ProductSalesProjection> salesByProduct();
 }

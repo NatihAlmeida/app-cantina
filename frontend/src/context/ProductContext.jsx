@@ -19,9 +19,9 @@ import {
 
 export const ProductContext = createContext();
 
-export const RESERVATION_DEADLINE = '13:00';
-export const PICKUP_START = '18:00';
-export const PICKUP_END = '21:00';
+export const RESERVATION_DEADLINE = '12:00';
+export const PICKUP_START = '18:30';
+export const PICKUP_END = '21:30';
 
 const getMinutes = (time) => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -95,14 +95,16 @@ const toProductRequest = (product) => ({
 
 export const ProductProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
+  const userId = user?.id;
+  const userRole = user?.role;
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      if (!user) return [];
-      const request = user.role === 'admin' ? listAllProductsRequest : listActiveProductsRequest;
+      if (!userId) return [];
+      const request = userRole === 'admin' ? listAllProductsRequest : listActiveProductsRequest;
       try {
         const data = await request(getAccessToken());
         return data.map(normalizeProduct);
@@ -118,7 +120,7 @@ export const ProductProvider = ({ children }) => {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, user?.role]);
+  }, [userId, userRole]);
 
   const [reservations, setReservations] = useState([]);
 

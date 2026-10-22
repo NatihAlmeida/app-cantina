@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { FaCloudUploadAlt, FaMinus, FaPlus } from 'react-icons/fa';
 import { ProductContext } from '../../context/ProductContext';
+import RequiredLabel from '../UI/RequiredLabel';
 
 const emptyProduct = {
   name: '',
@@ -114,26 +115,28 @@ export default function ProductForm({ productToEdit, onClose }) {
     <form onSubmit={handleSubmit} className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-4">
-          <Field label="Nome do Produto" error={errors.name}>
+          <Field label="Nome do Produto" required error={errors.name}>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => updateField('name', e.target.value)}
               className="input-field"
+              required
             />
           </Field>
 
-          <Field label="Descrição" error={errors.description}>
+          <Field label="Descrição" required error={errors.description}>
             <textarea
               rows="5"
               value={formData.description}
               onChange={(e) => updateField('description', e.target.value)}
               className="input-field min-h-32 resize-y"
+              required
             />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Preço (R$)" error={errors.price}>
+            <Field label="Preço (R$)" required error={errors.price}>
               <input
                 type="text"
                 inputMode="numeric"
@@ -143,6 +146,7 @@ export default function ProductForm({ productToEdit, onClose }) {
                   updateField('price', digitsToPriceValue(e.target.value.replace(/\D/g, '')))
                 }
                 className="input-field"
+                required
               />
             </Field>
 
@@ -157,11 +161,12 @@ export default function ProductForm({ productToEdit, onClose }) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Categoria">
+            <Field label="Categoria" required>
               <select
                 value={formData.category}
                 onChange={(e) => updateField('category', e.target.value)}
                 className="input-field"
+                required
               >
                 {categories.map((category) => (
                   <option key={category}>{category}</option>
@@ -169,7 +174,7 @@ export default function ProductForm({ productToEdit, onClose }) {
               </select>
             </Field>
 
-            <Field label="Quantidade" error={errors.quantity}>
+            <Field label="Quantidade" required error={errors.quantity}>
               <div className="flex h-12 rounded-xl border border-gray-200 bg-white">
                 <button
                   type="button"
@@ -185,6 +190,7 @@ export default function ProductForm({ productToEdit, onClose }) {
                   value={formData.quantity}
                   onChange={(e) => updateField('quantity', e.target.value)}
                   className="w-full border-0 text-center font-bold outline-none"
+                  required
                 />
                 <button
                   type="button"
@@ -278,10 +284,14 @@ export default function ProductForm({ productToEdit, onClose }) {
   );
 }
 
-function Field({ label, error, children }) {
+function Field({ label, error, required = false, children }) {
   return (
     <label className="block">
-      <span className="text-sm font-bold text-gray-700">{label}</span>
+      {required ? (
+        <RequiredLabel className="text-sm font-bold text-gray-700">{label}</RequiredLabel>
+      ) : (
+        <span className="text-sm font-bold text-gray-700">{label}</span>
+      )}
       <div className="mt-2">{children}</div>
       {error && <p className="mt-1 text-xs font-bold text-red-600">{error}</p>}
     </label>

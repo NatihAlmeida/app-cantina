@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaEnvelope, FaArrowLeft } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
+import RequiredLabel from '../components/UI/RequiredLabel';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -11,12 +12,11 @@ export default function ForgotPassword() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await requestPasswordReset(email);
+    setMessage('');
 
-    // O backend sempre responde de forma genérica, exista ou não a conta,
-    // para não revelar quais e-mails estão cadastrados.
-    setStatus('success');
-    setMessage('Se houver uma conta com este e-mail, enviaremos as instruções de recuperação.');
+    const result = await requestPasswordReset(email);
+    setStatus(result.success ? 'success' : 'error');
+    setMessage(result.message);
   };
 
   return (
@@ -38,16 +38,20 @@ export default function ForgotPassword() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="relative block">
-            <FaEnvelope className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-primary-700" />
-            <input
-              type="email"
-              className="h-14 w-full rounded-xl border-0 bg-gray-100 pl-12 pr-4 text-base text-gray-700 outline-none ring-2 ring-transparent transition placeholder:text-gray-500 focus:bg-white focus:ring-primary-200"
-              placeholder="Seu e-mail"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+          <label className="block">
+            <RequiredLabel className="mb-1 block text-xs font-bold uppercase text-gray-600">E-mail</RequiredLabel>
+            <div className="relative">
+              <FaEnvelope className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-primary-700" />
+              <input
+                type="email"
+                className="h-14 w-full rounded-xl border-0 bg-gray-100 pl-12 pr-4 text-base text-gray-700 outline-none ring-2 ring-transparent transition placeholder:text-gray-500 focus:bg-white focus:ring-primary-200"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
           </label>
 
           {message && (

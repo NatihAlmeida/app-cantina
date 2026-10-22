@@ -106,11 +106,17 @@ export const AuthProvider = ({ children }) => {
 
   const requestPasswordReset = async (email) => {
     try {
-      await forgotPasswordRequest(email.trim());
-    } catch {
-      // resposta do backend e sempre 202 generica; erro de rede tambem nao deve vazar se a conta existe
+      const data = await forgotPasswordRequest(email.trim());
+      return {
+        success: true,
+        message: data?.message || 'Se houver uma conta com este e-mail, enviaremos as instruções de recuperação.',
+      };
+    } catch (error) {
+      // O backend continua usando resposta genérica para não revelar se a conta existe.
+      // Aqui só exibimos falhas operacionais (servidor indisponível, validação etc.).
+      const message = error instanceof ApiError ? error.message : 'Erro inesperado.';
+      return { success: false, message };
     }
-    return true;
   };
 
   const resetPassword = async (token, newPassword) => {

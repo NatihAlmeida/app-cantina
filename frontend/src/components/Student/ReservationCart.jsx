@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FaCalendarAlt, FaClock, FaRegTrashAlt, FaShoppingBag, FaTimes } from 'react-icons/fa';
 import { RESERVATION_DEADLINE, isBeforeReservationDeadline } from '../../context/ProductContext';
+import RequiredLabel from '../UI/RequiredLabel';
 
 const pickupTimes = ['18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00'];
 
@@ -150,13 +151,14 @@ export default function ReservationCart({
                 <label className="block">
                   <span className="mb-1 flex items-center gap-2 text-xs font-bold text-gray-600">
                     <FaCalendarAlt className="text-primary-600" />
-                    Data
+                    <RequiredLabel>Data</RequiredLabel>
                   </span>
                   <input
                     type="date"
                     min={getTodayInputValue()}
                     value={pickupDate}
                     onChange={(e) => setPickupDate(e.target.value)}
+                    required
                     className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                   />
                 </label>
@@ -164,11 +166,12 @@ export default function ReservationCart({
                 <label className="block">
                   <span className="mb-1 flex items-center gap-2 text-xs font-bold text-gray-600">
                     <FaClock className="text-primary-600" />
-                    Horário
+                    <RequiredLabel>Horário</RequiredLabel>
                   </span>
                   <select
                     value={pickupTime}
                     onChange={(e) => setPickupTime(e.target.value)}
+                    required
                     className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                   >
                     {pickupTimes.map((time) => (

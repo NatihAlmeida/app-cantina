@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   FaBox,
+  FaChartBar,
   FaChartLine,
   FaCheckCircle,
   FaClock,
@@ -12,7 +13,7 @@ import {
   FaUsers,
 } from 'react-icons/fa';
 import { getAccessToken } from '../../api/tokenStore';
-import { dashboardStatsRequest } from '../../api/dashboardApi';
+import { dashboardSalesByProductRequest, dashboardStatsRequest } from '../../api/dashboardApi';
 import {
   searchReservationsRequest,
   markPickedUpRequest,
@@ -81,6 +82,7 @@ const formatDate = (value) => {
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [stats, setStats] = useState(null);
+  const [salesReport, setSalesReport] = useState(null);
   const [students, setStudents] = useState([]);
   const [reservationSearch, setReservationSearch] = useState('');
   const [reservationStatus, setReservationStatus] = useState('all');
@@ -103,6 +105,14 @@ export default function AdminDashboard() {
     loadStats();
     loadStudents();
   }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'reports') return;
+
+    dashboardSalesByProductRequest(getAccessToken())
+      .then(setSalesReport)
+      .catch(() => setSalesReport([]));
+  }, [activeTab]);
 
   const loadReservationsPage = () => {
     searchReservationsRequest(
@@ -188,6 +198,9 @@ export default function AdminDashboard() {
           />
         )}
         {activeTab === 'students' && <StudentsPanel students={students} onUnblock={handleUnblock} />}
+        {activeTab === 'reports' && (
+          <SalesReport items={salesReport || []} loading={salesReport === null} />
+        )}
       </main>
     </div>
   );
@@ -226,7 +239,7 @@ function ShortcutsRow({ students, setActiveTab }) {
   return (
     <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
       <h2 className="text-lg font-extrabold text-gray-900">Atalhos</h2>
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <DashboardShortcut
           icon={<FaBox />}
           label="Ver reservas"
@@ -244,6 +257,12 @@ function ShortcutsRow({ students, setActiveTab }) {
           label="Novo produto"
           description="Cadastrar item no cardápio."
           onClick={() => setActiveTab('newProduct')}
+        />
+        <DashboardShortcut
+          icon={<FaChartBar />}
+          label="Relatório de vendas"
+          description="Ver quantidade vendida por produto."
+          onClick={() => setActiveTab('reports')}
         />
       </div>
     </section>
@@ -404,6 +423,63 @@ function ReservationRow({ reservation, onPickedUp, onNotPickedUp }) {
         )}
       </div>
     </article>
+  );
+}
+
+function SalesReport({ items, loading }) {
+  const maxSold = Math.max(1, ...items.map((item) => Number(item.quantitySold || 0)));
+  const totalSold = items.reduce((sum, item) => sum + Number(item.quantitySold || 0), 0);
+  const totalRevenue = items.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
+
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-xl font-extrabold text-gray-900">Relatório de vendas por produto</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Considera como venda somente reservas marcadas como retiradas.
+          </p>
+        </div>
+        {!loading && items.length > 0 && (
+          <div className="text-sm font-semibold text-gray-600 sm:text-right">
+            <p>{totalSold} unidade(s) vendida(s)</p>
+            <p>{formatCurrency(totalRevenue)} em vendas concluídas</p>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <p className="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Carregando relatório...</p>
+      ) : items.length === 0 ? (
+        <p className="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">
+          Ainda não há vendas concluídas. Quando uma reserva for marcada como retirada, ela aparecerá aqui.
+        </p>
+      ) : (
+        <div className="mt-6 space-y-4">
+          {items.map((item) => {
+            const sold = Number(item.quantitySold || 0);
+            const width = `${Math.max(4, (sold / maxSold) * 100)}%`;
+
+            return (
+              <article key={`${item.productId}-${item.productName}`} className="rounded-xl border border-gray-100 p-4">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-extrabold text-gray-900">{item.productName}</p>
+                    <p className="text-xs font-semibold text-gray-500">{formatCurrency(item.revenue)}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-sm font-extrabold text-primary-800">
+                    {sold} un.
+                  </span>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-gray-100" aria-label={`${sold} unidades vendidas`}>
+                  <div className="h-full rounded-full bg-primary-600" style={{ width }} />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

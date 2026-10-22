@@ -1,0 +1,46 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:cantina-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  mail:
+    host: localhost
+    port: 2525
+    username: test
+    password: test
+
+app:
+  jwt:
+    secret: Y2FudGluYS10ZXN0LXNlY3JldC0zMi1ieXRlcy1taW5pbXVtLTEyMzQ1Ng==
+    access-token-minutes: 30
+    refresh-token-days: 7
+    stream-ticket-seconds: 60
+    issuer: cantina-api-test
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+  mail:
+    from: test@example.com
+    from-name: Cantina Teste
+    reset-password-url: http://localhost:3000/redefinir-senha
+    reset-token-minutes: 30
+    enabled: false
+    test-connection-on-startup: false
+  canteen:
+    reservation-deadline: '23:59'
+    pickup-start: '00:00'
+    pickup-end: '23:59'
+    absence-limit: 3
+    timezone: America/Sao_Paulo
+  seed:
+    admin:
+      enabled: false
+      name: Admin Teste
+      email: admin@test.local
+      matricula: '0001'
+      password: teste123

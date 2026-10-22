@@ -29,6 +29,7 @@ public final class AuthDtos {
         @Size(max = 180)
         String email,
 
+        @NotBlank(message = "Informe sua matricula")
         @Size(max = 30, message = "Matricula muito longa")
         String matricula,
 

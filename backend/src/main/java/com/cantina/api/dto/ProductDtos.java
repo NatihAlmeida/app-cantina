@@ -17,6 +17,7 @@ public final class ProductDtos {
         @NotBlank(message = "Informe o nome do produto")
         @Size(max = 120) String name,
 
+        @NotBlank(message = "Informe a descricao")
         @Size(max = 500) String description,
         @Size(max = 1000) String ingredients,
 
@@ -25,6 +26,7 @@ public final class ProductDtos {
         @Digits(integer = 8, fraction = 2)
         BigDecimal price,
 
+        @NotBlank(message = "Informe a categoria")
         @Size(max = 60) String category,
         String imageUrl,
 

@@ -15,33 +15,9 @@ export default function FilterBar({
   setSortOrder,
 }) {
   const containerRef = useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
-
-  // Detecta se ha scroll disponivel
-  const checkScroll = () => {
-    if (!containerRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = containerRef.current;
-    setCanScrollLeft(scrollLeft > 0);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-  };
-
-  useEffect(() => {
-    checkScroll();
-    const container = containerRef.current;
-    if (!container) return;
-
-    container.addEventListener('scroll', checkScroll);
-    window.addEventListener('resize', checkScroll);
-
-    return () => {
-      container.removeEventListener('scroll', checkScroll);
-      window.removeEventListener('resize', checkScroll);
-    };
-  }, []);
 
   // Touch/mouse drag para scroll suave no mobile
   const handleMouseDown = (e) => {
@@ -51,18 +27,6 @@ export default function FilterBar({
     setScrollLeft(containerRef.current.scrollLeft);
   };
 
-  const handleMouseMove = (e) => {
-    if (!isDragging || !containerRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - containerRef.current.offsetLeft;
-    const walk = (x - startX) * 0.5; // Reduce drag sensitivity
-    containerRef.current.scrollLeft = scrollLeft - walk;
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
   const handleTouchStart = (e) => {
     if (!containerRef.current) return;
     setIsDragging(true);
@@ -70,18 +34,26 @@ export default function FilterBar({
     setScrollLeft(containerRef.current.scrollLeft);
   };
 
-  const handleTouchMove = (e) => {
-    if (!isDragging || !containerRef.current) return;
-    const x = e.touches[0].pageX - containerRef.current.offsetLeft;
-    const walk = (x - startX) * 0.5;
-    containerRef.current.scrollLeft = scrollLeft - walk;
-  };
-
-  const handleTouchEnd = () => {
-    setIsDragging(false);
-  };
-
   useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isDragging || !containerRef.current) return;
+      e.preventDefault();
+      const x = e.pageX - containerRef.current.offsetLeft;
+      const walk = (x - startX) * 0.5;
+      containerRef.current.scrollLeft = scrollLeft - walk;
+    };
+
+    const handleMouseUp = () => setIsDragging(false);
+
+    const handleTouchMove = (e) => {
+      if (!isDragging || !containerRef.current) return;
+      const x = e.touches[0].pageX - containerRef.current.offsetLeft;
+      const walk = (x - startX) * 0.5;
+      containerRef.current.scrollLeft = scrollLeft - walk;
+    };
+
+    const handleTouchEnd = () => setIsDragging(false);
+
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     window.addEventListener('touchmove', handleTouchMove);

@@ -1,35 +1,40 @@
 # Cantina do Neném — Backend (Spring Boot 3 + PostgreSQL)
 
-Step 2 of the refactor. Java 17, Spring Boot 3.3.5, Spring Security (JWT),
-Spring Data JPA, PostgreSQL, SSE for real-time notifications, SMTP for password reset.
+Java 17, Spring Boot 3.3.5, Spring Security (JWT), Spring Data JPA, PostgreSQL, SSE e SMTP para recuperação de senha.
 
----
+## 1. Execução local
 
-## 1. Running it
+A forma recomendada é:
 
 ```bash
-# 1. Database
-createdb cantina
-#   or: docker run --name cantina-db -e POSTGRES_DB=cantina \
-#         -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:16
-
-# 2. Environment
-cp .env.example .env      # then fill in the values
-
-# 3. Generate a real JWT secret
-openssl rand -base64 48   # paste into JWT_SECRET
-
-# 4. Run
+cd backend
+./configurar-local.sh
 mvn spring-boot:run
 ```
 
-> No Maven wrapper is bundled. Generate one with `mvn -N wrapper:wrapper`
-> if you want `./mvnw` in the repo.
+O script cria o `.env`, gera o JWT e pode configurar Gmail com senha de app. O `application.yml` importa o `.env` automaticamente.
 
-On first boot the seeder creates the admin account. If `SEED_ADMIN_PASSWORD` is
-empty, a random password is printed **once** in the log — copy it, then change it
-on first login. It also seeds the four products currently hardcoded in
-`ProductContext.jsx`.
+O frontend deste projeto roda em `http://localhost:3000`. Portanto o CORS local e o link de recuperação também usam a porta 3000.
+
+### Recuperação de senha
+
+O SMTP configurado é da conta **remetente**. O destinatário pode ser Gmail, Hotmail/Outlook, Yahoo ou outro provedor.
+
+Para Gmail, use uma **senha de app** e não a senha normal da conta. Para verificar a configuração, mantenha `MAIL_TEST_CONNECTION_ON_STARTUP=true`: o log mostra `SMTP OK` ou `SMTP ERRO` sem exibir a senha.
+
+Teste o fluxo completo com o backend aberto:
+
+```bash
+./testar-recuperacao.sh usuario-cadastrado@gmail.com
+```
+
+Para trocar a senha de app ou o JWT:
+
+```bash
+./atualizar-segredos.sh
+```
+
+Consulte também `../COMECE_AQUI.md`.
 
 ## 2. Architecture
 
@@ -104,7 +109,7 @@ Base URL: `http://localhost:8080/api/v1` · Auth: `Authorization: Bearer <access
 
 | Method | Path | Access | Body / params | Replaces in front end |
 |---|---|---|---|---|
-| POST | `/register` | public | `{name, email, matricula?, password}` | `AuthContext.registerStudent` |
+| POST | `/register` | public | `{name, email, matricula, password}` | `AuthContext.registerStudent` |
 | POST | `/login` | public | `{identifier, password}` | `AuthContext.login(..., 'student')` |
 | POST | `/admin/login` | public | `{identifier, password}` | `AuthContext.login(..., 'admin')` |
 | POST | `/refresh` | public | `{refreshToken}` | *(new)* |
@@ -160,6 +165,7 @@ Base URL: `http://localhost:8080/api/v1` · Auth: `Authorization: Bearer <access
 | PATCH | `/api/v1/admin/students/{id}/unblock` | `AuthContext.unblockStudent` |
 | PATCH | `/api/v1/admin/students/{id}/block` | *(new)* manual block |
 | GET | `/api/v1/dashboard/stats` | the in-browser `stats` object in `AdminDashboard.jsx` |
+| GET | `/api/v1/dashboard/sales-by-product` | relatorio de quantidade vendida e receita por produto |
 
 ### Error format
 

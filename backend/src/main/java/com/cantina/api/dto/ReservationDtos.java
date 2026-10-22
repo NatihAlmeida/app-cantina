@@ -88,4 +88,12 @@ public final class ReservationDtos {
         long totalStudents,
         BigDecimal revenue
     ) {}
+
+    /** Quantidade efetivamente vendida (reservas marcadas como retiradas) por produto. */
+    public record ProductSalesReportItem(
+        Long productId,
+        String productName,
+        long quantitySold,
+        BigDecimal revenue
+    ) {}
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { FaBars, FaBox, FaHome, FaPlus, FaTimes, FaUserGraduate, FaUtensils } from 'react-icons/fa';
+import { FaBars, FaBox, FaChartBar, FaHome, FaPlus, FaTimes, FaUserGraduate, FaUtensils } from 'react-icons/fa';
 
 const adminMenuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: <FaHome /> },
   { id: 'products', label: 'Produtos', icon: <FaUtensils /> },
   { id: 'newProduct', label: 'Novo Produto', icon: <FaPlus /> },
   { id: 'reservations', label: 'Reservas', icon: <FaBox /> },
+  { id: 'reports', label: 'Relatório', icon: <FaChartBar /> },
   { id: 'students', label: 'Alunos', icon: <FaUserGraduate /> },
 ];
 

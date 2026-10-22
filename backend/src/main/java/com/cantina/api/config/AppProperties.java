@@ -28,7 +28,8 @@ public record AppProperties(Jwt jwt, Cors cors, Mail mail, Canteen canteen, Seed
         String fromName,
         String resetPasswordUrl,
         long resetTokenMinutes,
-        boolean enabled
+        boolean enabled,
+        boolean testConnectionOnStartup
     ) {}
 
     public record Canteen(
