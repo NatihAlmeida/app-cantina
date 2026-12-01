@@ -19,24 +19,46 @@ import {
 
 export const ProductContext = createContext();
 
-export const RESERVATION_DEADLINE = '12:00';
-export const PICKUP_START = '18:30';
-export const PICKUP_END = '21:30';
+export const RESERVATION_DEADLINE = '14:00';
+export const PICKUP_TIMES = ['18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00'];
+export const CANTEEN_TIME_ZONE = 'America/Sao_Paulo';
 
-const getMinutes = (time) => {
+export const getCanteenDate = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CANTEEN_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const part = (type) => parts.find((entry) => entry.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+const getCanteenTimeInSeconds = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CANTEEN_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const hour = Number(parts.find((entry) => entry.type === 'hour')?.value || 0);
+  const minute = Number(parts.find((entry) => entry.type === 'minute')?.value || 0);
+  const second = Number(parts.find((entry) => entry.type === 'second')?.value || 0);
+  return hour * 3600 + minute * 60 + second;
+};
+
+const getSeconds = (time) => {
   const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
+  return hours * 3600 + minutes * 60;
 };
 
-export const isToday = (dateValue) => {
-  const today = new Date().toISOString().split('T')[0];
-  return dateValue === today;
-};
+export const isToday = (dateValue) => dateValue === getCanteenDate();
 
-export const isBeforeReservationDeadline = (dateValue = new Date().toISOString().split('T')[0]) => {
+export const isBeforeReservationDeadline = (dateValue = getCanteenDate()) => {
   if (!isToday(dateValue)) return true;
-  const now = new Date();
-  return now.getHours() * 60 + now.getMinutes() < getMinutes(RESERVATION_DEADLINE);
+  // O limite é inclusivo: 14:00 ainda permite reservar; após 14:00, bloqueia.
+  return getCanteenTimeInSeconds() <= getSeconds(RESERVATION_DEADLINE);
 };
 
 const RESERVATION_STATUS_MAP = {
@@ -194,6 +216,13 @@ export const ProductProvider = ({ children }) => {
 
   /** Checkout do carrinho inteiro em UMA chamada atomica (e o que o backend espera). */
   const createReservation = async ({ pickupDate, pickupTime, items }) => {
+    if (!PICKUP_TIMES.includes(pickupTime)) {
+      return {
+        success: false,
+        message: 'Escolha um dos horários de retirada disponíveis, entre 18:00 e 21:00.',
+      };
+    }
+
     if (!isBeforeReservationDeadline(pickupDate)) {
       return {
         success: false,

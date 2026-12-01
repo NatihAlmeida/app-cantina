@@ -55,7 +55,7 @@ server:
 app:
   jwt:
     # Base64 de no minimo 32 bytes. Gere com: openssl rand -base64 48
-    secret: ${JWT_SECRET:Y2FudGluYS1kby1uZW5lbS1kZXYtc2VjcmV0LXRyb2NhLWVtLXByb2R1Y2Fv}
+    secret: ${JWT_SECRET}
     access-token-minutes: ${JWT_ACCESS_MINUTES:30}
     refresh-token-days: ${JWT_REFRESH_DAYS:7}
     stream-ticket-seconds: ${JWT_STREAM_TICKET_SECONDS:60}
@@ -74,11 +74,11 @@ app:
     enabled: ${MAIL_ENABLED:false}
     test-connection-on-startup: ${MAIL_TEST_CONNECTION_ON_STARTUP:false}
 
-  # Regras de negocio da cantina (espelham o que hoje esta no ProductContext.jsx)
+  # Horarios fixos da regra de negocio; mantidos iguais aos do front-end.
   canteen:
-    reservation-deadline: ${RESERVATION_DEADLINE:13:00}
-    pickup-start: ${PICKUP_START:18:00}
-    pickup-end: ${PICKUP_END:21:00}
+    reservation-deadline: '14:00'
+    pickup-start: '18:00'
+    pickup-end: '21:00'
     absence-limit: ${ABSENCE_LIMIT:3}
     timezone: America/Sao_Paulo
 

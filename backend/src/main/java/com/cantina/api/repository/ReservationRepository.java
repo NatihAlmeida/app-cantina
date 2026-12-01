@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+public interface ReservationRepository extends JpaRepository<Reservation, Long>, ReservationSalesRepository {
 
     interface ProductSalesProjection {
         Long getProductId();
@@ -49,15 +49,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     """)
     BigDecimal totalRevenue();
 
-    @Query("""
-        select r.product.id as productId,
-               r.product.name as productName,
-               sum(r.quantity) as quantitySold,
-               sum(r.totalPrice) as revenue
-        from Reservation r
-        where r.status = com.cantina.api.domain.ReservationStatus.PICKED_UP
-        group by r.product.id, r.product.name
-        order by sum(r.quantity) desc, r.product.name asc
-    """)
-    List<ProductSalesProjection> salesByProduct();
+    List<ProductSalesProjection> salesByProduct(
+        LocalDate startDate,
+        LocalDate endDate,
+        Long productId
+    );
 }

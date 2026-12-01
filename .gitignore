@@ -2,3 +2,14 @@
 frontend/.claude/
 frontend/artifacts/
 VIDEO_GUIA_CONFIGURACAO.mp4
+
+# Arquivos locais com credenciais ou configuracoes privadas
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+frontend/node_modules/
+backend/target/
+backups/

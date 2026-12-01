@@ -219,7 +219,7 @@ export default function ProductForm({ productToEdit, onClose }) {
                 <img
                   src={imagePreview}
                   alt="Prévia do produto"
-                  className="h-44 w-full rounded-xl object-cover"
+                  className="h-44 w-full rounded-xl bg-white p-2 object-contain"
                 />
               ) : (
                 <>

@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaEnvelope, FaIdCard, FaLock, FaUser } from 'react-icons/fa';
+import { FaArrowLeft, FaCheckCircle, FaEnvelope, FaIdCard, FaLock, FaUser } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import RequiredLabel from '../components/UI/RequiredLabel';
 
@@ -13,7 +13,7 @@ export default function Register() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [registrationComplete, setRegistrationComplete] = useState(false);
   const { registerStudent, loading } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -26,7 +26,6 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
 
     // Validations
     if (form.name.trim().length < 3) {
@@ -62,14 +61,41 @@ export default function Register() {
     });
 
     if (result.success) {
-      setSuccess('Conta criada com sucesso! Redirecionando...');
-      setTimeout(() => {
-        navigate('/dashboard', { replace: true });
-      }, 1500);
+      // O cadastro ja autentica o aluno, mas a navegacao fica sob controle dele.
+      setRegistrationComplete(true);
     } else {
       setError(result.message);
     }
   };
+
+  if (registrationComplete) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,#FF8759,#D6420F_52%,#A8330C)] px-4 py-8">
+        <section className="w-full max-w-md rounded-[28px] bg-white p-7 text-center shadow-2xl sm:p-9">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+            <FaCheckCircle className="text-4xl" />
+          </div>
+          <h1 className="mt-5 text-2xl font-extrabold text-gray-900">Cadastro concluído!</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">
+            Sua conta foi criada com sucesso e você já está conectado à Cantina do Neném.
+          </p>
+          <div className="mt-5 rounded-2xl bg-primary-50 p-4 text-left">
+            <p className="font-extrabold text-primary-900">Próximo passo</p>
+            <p className="mt-1 text-sm leading-6 text-gray-700">
+              Acesse o cardápio, escolha os produtos e, no carrinho, selecione a data e o horário de retirada.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard', { replace: true })}
+            className="mt-6 h-12 w-full rounded-xl bg-primary-700 text-base font-bold text-white transition hover:bg-primary-800"
+          >
+            Acessar o cardápio
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,#FF8759,#D6420F_52%,#A8330C)] px-4 py-8">
@@ -171,12 +197,6 @@ export default function Register() {
           {error && (
             <div className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-600">
               {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-600">
-              {success}
             </div>
           )}
 

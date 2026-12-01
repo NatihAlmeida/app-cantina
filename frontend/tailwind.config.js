@@ -23,7 +23,7 @@ export default {
         'cantina-red': '#E63946',
         'cantina-blue': '#1A365D',
         'cantina-mint': '#F4F5F7',
-        'cantina-beige': '#F4F5F7',
+        'cantina-beige': '#FFF8F2',
       },
       animation: {
         fadeIn: 'fadeIn 0.3s ease-in-out',

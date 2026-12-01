@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {
   FaBox,
   FaChartBar,
@@ -13,6 +13,7 @@ import {
   FaUsers,
 } from 'react-icons/fa';
 import { getAccessToken } from '../../api/tokenStore';
+import { ProductContext } from '../../context/ProductContext';
 import { dashboardSalesByProductRequest, dashboardStatsRequest } from '../../api/dashboardApi';
 import {
   searchReservationsRequest,
@@ -24,6 +25,7 @@ import Header from '../UI/Header';
 import AdminNav from './Sidebar';
 import ProductForm from './ProductForm';
 import ProductList from './ProductList';
+import { groupReservationsByStudentAndPickup } from '../../utils/reservationGroups';
 
 const RESERVATION_STATUS_TO_BACKEND = {
   confirmed: 'CONFIRMED',
@@ -80,14 +82,22 @@ const formatDate = (value) => {
 };
 
 export default function AdminDashboard() {
+  const { products } = useContext(ProductContext);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [stats, setStats] = useState(null);
   const [salesReport, setSalesReport] = useState(null);
+  const [salesReportError, setSalesReportError] = useState('');
   const [students, setStudents] = useState([]);
   const [reservationSearch, setReservationSearch] = useState('');
   const [reservationStatus, setReservationStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [reservationPage, setReservationPage] = useState({ content: [], totalPages: 1 });
+  const [reportFilters, setReportFilters] = useState({
+    startDate: '',
+    endDate: '',
+    productId: '',
+  });
+  const [reportRefreshKey, setReportRefreshKey] = useState(0);
 
   const loadStats = () => {
     dashboardStatsRequest(getAccessToken())
@@ -107,12 +117,36 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    if (activeTab !== 'reports') return;
+    if (activeTab !== 'reports') return undefined;
 
-    dashboardSalesByProductRequest(getAccessToken())
-      .then(setSalesReport)
-      .catch(() => setSalesReport([]));
-  }, [activeTab]);
+    let cancelled = false;
+    setSalesReport(null);
+    setSalesReportError('');
+    dashboardSalesByProductRequest(getAccessToken(), reportFilters)
+      .then((result) => {
+        if (!cancelled) setSalesReport(result);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setSalesReport([]);
+          setSalesReportError(error?.message || 'Não foi possível carregar o relatório.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, reportFilters.startDate, reportFilters.endDate, reportFilters.productId, reportRefreshKey]);
+
+  const updateReportFilter = (field, value) => {
+    setReportFilters((current) => ({ ...current, [field]: value }));
+  };
+
+  const clearReportFilters = () => {
+    setReportFilters({ startDate: '', endDate: '', productId: '' });
+  };
+
+  const refreshSalesReport = () => setReportRefreshKey((current) => current + 1);
 
   const loadReservationsPage = () => {
     searchReservationsRequest(
@@ -120,7 +154,7 @@ export default function AdminDashboard() {
         search: reservationSearch,
         status: reservationStatus === 'all' ? undefined : RESERVATION_STATUS_TO_BACKEND[reservationStatus],
         page: page - 1,
-        size: 6,
+        size: 50,
       },
       getAccessToken()
     )
@@ -170,7 +204,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-cantina-beige">
       <Header title="Cantina do Neném" />
       <AdminNav activeTab={activeTab} setActiveTab={setActiveTab} />
       <main className="p-4 sm:p-6 lg:p-8">
@@ -199,7 +233,16 @@ export default function AdminDashboard() {
         )}
         {activeTab === 'students' && <StudentsPanel students={students} onUnblock={handleUnblock} />}
         {activeTab === 'reports' && (
-          <SalesReport items={salesReport || []} loading={salesReport === null} />
+          <SalesReport
+            items={salesReport || []}
+            loading={salesReport === null}
+            products={products}
+            filters={reportFilters}
+            onFilterChange={updateReportFilter}
+            onClearFilters={clearReportFilters}
+            onRefresh={refreshSalesReport}
+            error={salesReportError}
+          />
         )}
       </main>
     </div>
@@ -299,6 +342,8 @@ function ReservationManager({
   onPickedUp,
   onNotPickedUp,
 }) {
+  const reservationGroups = groupReservationsByStudentAndPickup(reservations);
+
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -338,17 +383,39 @@ function ReservationManager({
         </div>
       </div>
 
-      {reservations.length === 0 ? (
+      {reservationGroups.length === 0 ? (
         <p className="rounded-xl bg-gray-50 p-5 text-sm text-gray-500">Nenhuma reserva encontrada.</p>
       ) : (
-        <div className="space-y-3">
-          {reservations.map((reservation) => (
-            <ReservationRow
-              key={reservation.id}
-              reservation={reservation}
-              onPickedUp={() => onPickedUp(reservation)}
-              onNotPickedUp={() => onNotPickedUp(reservation)}
-            />
+        <div className="space-y-4">
+          {reservationGroups.map((group) => (
+            <article key={group.key} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+              <div className="mb-4 flex flex-wrap items-center gap-3 border-b border-gray-200 pb-3">
+                <Avatar src={group.studentProfilePicture} name={group.studentName} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-extrabold text-gray-900">{group.studentName || 'Aluno'}</p>
+                  <p className="truncate text-xs text-gray-500">{group.studentEmail || 'E-mail não informado'}</p>
+                  <p className="mt-1 text-xs text-gray-500">Retirada: {formatDate(group.pickupDate)} às {group.pickupTime || 'horário não informado'}</p>
+                </div>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-gray-600">
+                  {group.reservations.length} {group.reservations.length === 1 ? 'item' : 'itens'}
+                </span>
+              </div>
+              <div className="space-y-3">
+                {group.reservations.map((reservation) => (
+                  <ReservationRow
+                    key={reservation.id}
+                    reservation={reservation}
+                    onPickedUp={() => onPickedUp(reservation)}
+                    onNotPickedUp={() => onNotPickedUp(reservation)}
+                  />
+                ))}
+              </div>
+              <div className="mt-4 flex justify-end border-t border-gray-200 pt-3">
+                <p className="text-sm font-bold text-gray-800">
+                  Total do pedido: {formatCurrency(group.reservations.reduce((sum, item) => sum + Number(item.price || 0), 0))}
+                </p>
+              </div>
+            </article>
           ))}
         </div>
       )}
@@ -380,25 +447,15 @@ function ReservationManager({
 
 function ReservationRow({ reservation, onPickedUp, onNotPickedUp }) {
   return (
-    <article className="grid gap-4 rounded-2xl border border-gray-100 bg-gray-50 p-4 lg:grid-cols-[1.2fr_1fr_auto] lg:items-center">
-      <div className="flex items-center gap-3">
-        <Avatar src={reservation.studentProfilePicture} name={reservation.studentName} />
-        <div className="min-w-0">
-          <p className="font-extrabold text-gray-900">{reservation.studentName || 'Aluno'}</p>
-          <p className="truncate text-xs text-gray-500">{reservation.studentEmail || 'E-mail não informado'}</p>
-        </div>
-      </div>
+    <article className="grid gap-4 rounded-xl border border-gray-100 bg-white p-3 lg:grid-cols-[1fr_auto] lg:items-center">
       <div className="flex items-center gap-3">
         {reservation.image && (
-          <img src={reservation.image} alt={reservation.productName} className="h-14 w-14 rounded-xl object-cover" />
+          <img src={reservation.image} alt={reservation.productName} className="h-14 w-14 shrink-0 rounded-xl bg-primary-50 p-1 object-contain" />
         )}
         <div>
           <p className="font-bold text-gray-900">{reservation.productName}</p>
           <p className="text-sm text-gray-500">
             {reservation.quantity} un • {formatCurrency(reservation.price)}
-          </p>
-          <p className="text-xs text-gray-500">
-            {formatDate(reservation.pickupDate)} às {reservation.pickupTime || reservation.time}
           </p>
         </div>
       </div>
@@ -426,33 +483,86 @@ function ReservationRow({ reservation, onPickedUp, onNotPickedUp }) {
   );
 }
 
-function SalesReport({ items, loading }) {
+function SalesReport({ items, loading, products, filters, onFilterChange, onClearFilters, onRefresh, error }) {
   const maxSold = Math.max(1, ...items.map((item) => Number(item.quantitySold || 0)));
   const totalSold = items.reduce((sum, item) => sum + Number(item.quantitySold || 0), 0);
   const totalRevenue = items.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-primary-100 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-xl font-extrabold text-gray-900">Relatório de vendas por produto</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Considera como venda somente reservas marcadas como retiradas.
+            Considera somente reservas marcadas como retiradas. Os valores são consultados no banco de dados.
           </p>
         </div>
-        {!loading && items.length > 0 && (
-          <div className="text-sm font-semibold text-gray-600 sm:text-right">
-            <p>{totalSold} unidade(s) vendida(s)</p>
-            <p>{formatCurrency(totalRevenue)} em vendas concluídas</p>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {!loading && items.length > 0 && (
+            <div className="text-sm font-semibold text-gray-600 sm:text-right">
+              <p>{totalSold} unidade(s) vendida(s)</p>
+              <p>{formatCurrency(totalRevenue)} em vendas concluídas</p>
+            </div>
+          )}
+          <button type="button" onClick={onRefresh} className="btn-secondary">
+            Atualizar relatório
+          </button>
+        </div>
       </div>
 
+      <div className="mt-5 grid gap-3 rounded-2xl bg-primary-50/70 p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.2fr_auto] xl:items-end">
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-gray-600">Data inicial da retirada</span>
+          <input
+            type="date"
+            value={filters.startDate}
+            max={filters.endDate || undefined}
+            onChange={(event) => onFilterChange('startDate', event.target.value)}
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-gray-600">Data final da retirada</span>
+          <input
+            type="date"
+            value={filters.endDate}
+            min={filters.startDate || undefined}
+            onChange={(event) => onFilterChange('endDate', event.target.value)}
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold text-gray-600">Produto</span>
+          <select
+            value={filters.productId}
+            onChange={(event) => onFilterChange('productId', event.target.value)}
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          >
+            <option value="">Todos os produtos</option>
+            {[...products]
+              .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+              .map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name}{product.status === 'inactive' ? ' (inativo)' : ''}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button type="button" onClick={onClearFilters} className="btn-secondary h-11">
+          Limpar filtros
+        </button>
+      </div>
+
+      {error && !loading && (
+        <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
+          Não foi possível aplicar o filtro: {error}
+        </p>
+      )}
       {loading ? (
-        <p className="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Carregando relatório...</p>
-      ) : items.length === 0 ? (
+        <p className="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Atualizando relatório...</p>
+      ) : error ? null : items.length === 0 ? (
         <p className="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">
-          Ainda não há vendas concluídas. Quando uma reserva for marcada como retirada, ela aparecerá aqui.
+          Nenhuma retirada encontrada para os filtros selecionados.
         </p>
       ) : (
         <div className="mt-6 space-y-4">
@@ -464,7 +574,7 @@ function SalesReport({ items, loading }) {
               <article key={`${item.productId}-${item.productName}`} className="rounded-xl border border-gray-100 p-4">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-extrabold text-gray-900">{item.productName}</p>
+                    <p className="break-words font-extrabold text-gray-900">{item.productName}</p>
                     <p className="text-xs font-semibold text-gray-500">{formatCurrency(item.revenue)}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-sm font-extrabold text-primary-800">

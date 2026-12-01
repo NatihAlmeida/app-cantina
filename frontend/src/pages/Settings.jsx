@@ -1,5 +1,7 @@
 import { useContext, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
+  FaArrowLeft,
   FaAward,
   FaCamera,
   FaCheckCircle,
@@ -14,6 +16,7 @@ import RequiredLabel from '../components/UI/RequiredLabel';
 
 export default function Settings() {
   const { user, updateProfile, changePassword } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [profileForm, setProfileForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -79,6 +82,16 @@ export default function Settings() {
       <Header title="Configurações" />
 
       <main className="container-custom py-6 sm:py-8">
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={() => navigate(user?.role === 'admin' ? '/admin' : '/dashboard')}
+            className="btn-secondary"
+          >
+            <FaArrowLeft />
+            {user?.role === 'admin' ? 'Voltar ao painel administrativo' : 'Voltar ao cardápio'}
+          </button>
+        </div>
         <section className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           <aside className="overflow-hidden rounded-[24px] bg-white shadow-xl">
             <div className="bg-primary-600 p-6 text-white sm:p-8">

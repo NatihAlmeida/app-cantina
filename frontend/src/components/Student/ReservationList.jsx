@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 import { ProductContext } from '../../context/ProductContext';
+import { groupReservationsByPickup } from '../../utils/reservationGroups';
 
 export default function ReservationList() {
   const { reservations, cancelReservation } = useContext(ProductContext);
@@ -14,6 +15,7 @@ export default function ReservationList() {
 
   // O backend ja devolve so as reservas do aluno logado (GET /reservations/me).
   const userReservations = reservations;
+  const orders = groupReservationsByPickup(userReservations);
 
   const handleCancel = async (reservation) => {
     const result = await cancelReservation(reservation.id);
@@ -37,52 +39,37 @@ export default function ReservationList() {
           {feedback}
         </div>
       )}
-      {userReservations.map((reservation) => (
-        <article
-          key={reservation.id}
-          className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5"
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex gap-3">
-              {reservation.image && (
-                <img
-                  src={reservation.image}
-                  alt={reservation.productName}
-                  className="h-16 w-16 rounded-lg object-cover"
-                />
-              )}
-              <div>
-                <p className="font-extrabold text-gray-900">{reservation.productName}</p>
-                <p className="text-sm text-gray-600">
-                  {reservation.quantity} unidade{reservation.quantity > 1 ? 's' : ''} •{' '}
-                  R$ {reservation.price.toFixed(2).replace('.', ',')}
-                </p>
-                <p className="text-xs text-gray-500">
-                  Retirada: {reservation.pickupDate} às {reservation.time}
-                </p>
+      {orders.map((order) => (
+        <article key={order.key} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div>
+              <p className="font-extrabold text-gray-900">Pedido de reserva</p>
+              <p className="text-xs text-gray-500">Retirada: {order.pickupDate} às {order.pickupTime}</p>
+            </div>
+            <span className="text-xs font-semibold text-gray-500">
+              {order.reservations.length} {order.reservations.length === 1 ? 'item' : 'itens'}
+            </span>
+          </div>
+          <div className="space-y-4">
+            {order.reservations.map((reservation) => (
+              <div key={reservation.id} className="flex flex-col gap-3 border-b border-gray-100 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  {reservation.image && <img src={reservation.image} alt={reservation.productName} className="h-14 w-14 shrink-0 rounded-lg bg-primary-50 p-1 object-contain" />}
+                  <div>
+                    <p className="font-bold text-gray-900">{reservation.productName}</p>
+                    <p className="text-sm text-gray-600">{reservation.quantity} unidade{reservation.quantity > 1 ? 's' : ''} · R$ {Number(reservation.price || 0).toFixed(2).replace('.', ',')}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${getStatusClass(reservation.status)}`}>{getStatusLabel(reservation.status)}</span>
+                  {reservation.status === 'confirmed' && <button type="button" onClick={() => handleCancel(reservation)} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100"><FaTimesCircle />Cancelar item</button>}
+                </div>
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${getStatusClass(
-                  reservation.status
-                )}`}
-              >
-                {getStatusLabel(reservation.status)}
-              </span>
-
-              {reservation.status === 'confirmed' && (
-                <button
-                  type="button"
-                  onClick={() => handleCancel(reservation)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100"
-                >
-                  <FaTimesCircle />
-                  Cancelar
-                </button>
-              )}
-            </div>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-between border-t pt-3 text-sm">
+            <span className="font-semibold text-gray-600">Total do pedido</span>
+            <strong className="text-gray-900">R$ {order.reservations.reduce((sum, item) => sum + Number(item.price || 0), 0).toFixed(2).replace('.', ',')}</strong>
           </div>
         </article>
       ))}

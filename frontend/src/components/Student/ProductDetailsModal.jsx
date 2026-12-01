@@ -45,10 +45,10 @@ export default function ProductDetailsModal({ product, isOpen, onClose, onAddToC
           <img
             src={product.image}
             alt={product.name}
-            className="mx-auto mt-4 h-56 w-full max-w-[300px] rounded-sm object-cover sm:h-[220px]"
+            className="mx-auto mt-4 h-56 w-full max-w-[340px] rounded-2xl bg-primary-50 p-3 object-contain sm:h-[240px]"
           />
         ) : (
-          <div className="mx-auto mt-4 grid h-56 w-full max-w-[300px] place-items-center rounded-sm bg-gray-100 text-sm font-bold text-gray-400 sm:h-[220px]">
+          <div className="mx-auto mt-4 grid h-56 w-full max-w-[340px] place-items-center rounded-2xl bg-primary-50 text-sm font-bold text-gray-400 sm:h-[240px]">
             Sem foto
           </div>
         )}

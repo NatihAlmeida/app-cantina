@@ -13,6 +13,7 @@ export default function ForgotPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage('');
+    setStatus('loading');
 
     const result = await requestPasswordReset(email);
     setStatus(result.success ? 'success' : 'error');
@@ -56,21 +57,31 @@ export default function ForgotPassword() {
 
           {message && (
             <div
-              className={`rounded-lg p-3 text-sm font-semibold ${
+              role={status === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+              className={`rounded-xl border p-4 text-sm font-semibold leading-6 ${
                 status === 'success'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-red-50 text-red-600'
+                  ? 'border-orange-200 bg-orange-50 text-orange-800'
+                  : 'border-red-200 bg-red-50 text-red-700'
               }`}
             >
-              {message}
+              {status === 'success' && (
+                <p className="mb-1 font-extrabold text-orange-900">E-mail de redefinição enviado</p>
+              )}
+              <p>{message}</p>
             </div>
           )}
 
           <button
             type="submit"
-            className="h-12 w-full rounded-xl bg-primary-700 text-base font-bold text-white transition hover:bg-primary-800"
+            disabled={status === 'loading' || status === 'success'}
+            className="h-12 w-full rounded-xl bg-primary-700 text-base font-bold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-75"
           >
-            Enviar instruções
+            {status === 'loading'
+              ? 'Enviando...'
+              : status === 'success'
+                ? 'E-mail de redefinição enviado'
+                : 'Enviar instruções'}
           </button>
         </form>
       </section>

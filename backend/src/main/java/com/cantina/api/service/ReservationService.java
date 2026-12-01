@@ -27,9 +27,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Todas as regras que hoje vivem no ProductContext.jsx passam a valer aqui.
- * No front elas sao apenas UX: qualquer aluno com o devtools aberto conseguiria
- * reservar depois das 12h, cancelar fora do prazo ou reservar bloqueado.
+ * As regras exibidas no front tambem sao validadas aqui, no servidor.
+ * Assim, alterar a tela ou chamar a API diretamente nao permite ignorar os limites.
  */
 @Service
 public class ReservationService {
@@ -79,7 +78,7 @@ public class ReservationService {
         }
 
         validatePickupWindow(request.pickupTime());
-        validateDeadline(request.pickupDate());
+        validateDeadline(request.pickupDate(), now());
 
         List<Reservation> created = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
@@ -292,25 +291,40 @@ public class ReservationService {
 
     // ---------------------------------------------------------------- regras
 
-    private void validateDeadline(LocalDate pickupDate) {
-        LocalDate today = now().toLocalDate();
+    void validateDeadline(LocalDate pickupDate, ZonedDateTime current) {
+        LocalDate today = current.toLocalDate();
 
         if (pickupDate.isBefore(today)) {
             throw new BusinessRuleException("A data de retirada nao pode estar no passado.");
         }
+        // O limite e inclusivo: exatamente as 14:00 ainda permite reservar.
         if (pickupDate.isEqual(today)
-            && now().toLocalTime().isAfter(properties.canteen().reservationDeadline())) {
+            && current.toLocalTime().isAfter(properties.canteen().reservationDeadline())) {
             throw new BusinessRuleException(
                 "As reservas para hoje se encerraram as " + properties.canteen().reservationDeadline() + ".");
         }
     }
 
-    private void validatePickupWindow(LocalTime pickupTime) {
+    List<LocalTime> pickupSlots() {
         LocalTime start = properties.canteen().pickupStart();
         LocalTime end = properties.canteen().pickupEnd();
-        if (pickupTime.isBefore(start) || pickupTime.isAfter(end)) {
+        List<LocalTime> slots = new ArrayList<>();
+
+        for (LocalTime slot = start; !slot.isAfter(end); slot = slot.plusMinutes(30)) {
+            slots.add(slot);
+        }
+        return slots;
+    }
+
+    void validatePickupWindow(LocalTime pickupTime) {
+        List<LocalTime> slots = pickupSlots();
+        if (pickupTime == null || !slots.contains(pickupTime)
+            || pickupTime.getSecond() != 0 || pickupTime.getNano() != 0) {
+            String allowed = slots.stream()
+                .map(time -> time.toString().length() == 5 ? time.toString() : time.toString().substring(0, 5))
+                .collect(java.util.stream.Collectors.joining(", "));
             throw new BusinessRuleException(
-                "A retirada deve ser entre " + start + " e " + end + ".");
+                "Escolha um dos horarios de retirada disponiveis: " + allowed + ".");
         }
     }
 
@@ -319,7 +333,7 @@ public class ReservationService {
         LocalDate today = now().toLocalDate();
         if (reservation.getPickupDate().isBefore(today)) return false;
         if (reservation.getPickupDate().isAfter(today)) return true;
-        return now().toLocalTime().isBefore(properties.canteen().reservationDeadline());
+        return !now().toLocalTime().isAfter(properties.canteen().reservationDeadline());
     }
 
     private Reservation getConfirmed(Long id) {

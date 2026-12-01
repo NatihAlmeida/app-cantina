@@ -32,9 +32,9 @@ app:
     enabled: false
     test-connection-on-startup: false
   canteen:
-    reservation-deadline: '23:59'
-    pickup-start: '00:00'
-    pickup-end: '23:59'
+    reservation-deadline: '14:00'
+    pickup-start: '18:00'
+    pickup-end: '21:00'
     absence-limit: 3
     timezone: America/Sao_Paulo
   seed:

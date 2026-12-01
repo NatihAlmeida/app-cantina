@@ -1,9 +1,10 @@
 import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaCalendarAlt, FaCheckCircle, FaClock, FaRegCalendarAlt } from 'react-icons/fa';
+import { FaArrowLeft, FaCalendarAlt, FaCheckCircle, FaClock, FaRegCalendarAlt } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import { ProductContext, RESERVATION_DEADLINE } from '../context/ProductContext';
 import Header from '../components/UI/Header';
+import { groupReservationsByPickup } from '../utils/reservationGroups';
 
 const formatDate = (value) => {
   if (!value) return 'Data não informada';
@@ -50,6 +51,8 @@ export default function MinhasReservas() {
   const completedReservations = reservations.filter((reservation) =>
     ['completed', 'cancelled', 'not_picked_up'].includes(reservation.status)
   );
+  const activeOrders = groupReservationsByPickup(activeReservations);
+  const completedOrders = groupReservationsByPickup(completedReservations);
 
   const handleCancel = async (reservation) => {
     const result = await cancelReservation(reservation.id);
@@ -73,9 +76,19 @@ export default function MinhasReservas() {
           </div>
         )}
 
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-primary-700">Acompanhe sua retirada</h2>
-          <p className="text-gray-500">Gerencie suas reservas ativas e histórico</p>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-primary-700">Acompanhe sua retirada</h2>
+            <p className="text-gray-500">Gerencie suas reservas ativas e histórico</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="btn-secondary w-fit"
+          >
+            <FaArrowLeft />
+            Voltar ao cardápio
+          </button>
         </div>
 
         <section className="mb-8">
@@ -96,12 +109,12 @@ export default function MinhasReservas() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {activeReservations.map((reservation) => (
-                <ReservationCard
-                  key={reservation.id}
-                  reservation={reservation}
-                  onCancel={() => handleCancel(reservation)}
+            <div className="grid gap-4 xl:grid-cols-2">
+              {activeOrders.map((order) => (
+                <ReservationOrder
+                  key={order.key}
+                  order={order}
+                  onCancel={handleCancel}
                 />
               ))}
             </div>
@@ -111,27 +124,27 @@ export default function MinhasReservas() {
         {completedReservations.length > 0 && (
           <section>
             <h3 className="mb-3 text-lg font-semibold text-gray-700">Histórico</h3>
-            <div className="space-y-2">
-              {completedReservations.map((reservation) => (
-                <div
-                  key={reservation.id}
-                  className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="font-bold text-gray-900">{reservation.productName}</p>
-                    <p className="text-xs text-gray-500">
-                      {formatDate(reservation.pickupDate)} às{' '}
-                      {reservation.pickupTime || reservation.time}
-                    </p>
+            <div className="space-y-3">
+              {completedOrders.map((order) => (
+                <section key={order.key} className="rounded-2xl bg-white p-4 shadow-sm">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                    <div>
+                      <p className="font-bold text-gray-900">Pedido de reserva</p>
+                      <p className="text-xs text-gray-500">
+                        {formatDate(order.pickupDate)} às {order.pickupTime || 'horário não informado'}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-gray-500">
+                      {order.reservations.length} {order.reservations.length === 1 ? 'item' : 'itens'}
+                    </span>
                   </div>
-                  <span
-                    className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${
-                      statusClasses[reservation.status] || 'bg-gray-100 text-gray-800'
-                    }`}
-                  >
-                    {statusLabels[reservation.status] || 'Confirmada'}
-                  </span>
-                </div>
+                  <div className="space-y-3">
+                    {order.reservations.map((reservation) => (
+                      <OrderItem key={reservation.id} reservation={reservation} />
+                    ))}
+                  </div>
+                  <OrderTotal reservations={order.reservations} />
+                </section>
               ))}
             </div>
           </section>
@@ -141,58 +154,77 @@ export default function MinhasReservas() {
   );
 }
 
-function ReservationCard({ reservation, onCancel }) {
-  const cancellable = reservation.cancellable;
-
+function ReservationOrder({ order, onCancel }) {
   return (
     <article className="rounded-2xl border-l-4 border-primary-600 bg-white p-4 shadow-md">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h4 className="text-lg font-bold text-gray-900">{reservation.productName}</h4>
-          <div className="mt-2 space-y-1 text-sm text-gray-500">
-            <p className="flex items-center gap-2">
-              <FaCalendarAlt size={12} />
-              Data: {formatDate(reservation.pickupDate)}
-            </p>
-            <p className="flex items-center gap-2">
-              <FaClock size={12} />
-              Horário: {reservation.pickupTime || reservation.time}
-            </p>
-          </div>
-          <p className="mt-2 text-sm text-gray-500">
-            {reservation.quantity} {reservation.quantity === 1 ? 'unidade' : 'unidades'}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <div>
+          <h4 className="font-extrabold text-gray-900">Pedido de reserva</h4>
+          <p className="mt-1 flex items-center gap-2 text-sm text-gray-500">
+            <FaCalendarAlt size={12} /> {formatDate(order.pickupDate)}
+          </p>
+          <p className="mt-1 flex items-center gap-2 text-sm text-gray-500">
+            <FaClock size={12} /> {order.pickupTime || 'Horário não informado'}
           </p>
         </div>
-
-        <span
-          className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-xs font-bold ${
-            statusClasses[reservation.status] || 'bg-gray-100 text-gray-800'
-          }`}
-        >
-          {statusLabels[reservation.status] || 'Confirmada'}
+        <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700">
+          {order.reservations.length} {order.reservations.length === 1 ? 'item' : 'itens'}
         </span>
       </div>
+      <div className="space-y-4">
+        {order.reservations.map((reservation) => (
+          <div key={reservation.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+            <OrderItem reservation={reservation} onCancel={() => onCancel(reservation)} />
+          </div>
+        ))}
+      </div>
+      <OrderTotal reservations={order.reservations} />
+    </article>
+  );
+}
 
-      {reservation.status === 'confirmed' && (
-        <div className="mt-3 border-t pt-3">
-          <p className="flex items-center text-sm font-semibold text-emerald-700">
-            <FaCheckCircle className="mr-1" /> Reserva confirmada.
-          </p>
+function OrderItem({ reservation, onCancel }) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0">
+        <p className="font-bold text-gray-900">{reservation.productName}</p>
+        <p className="mt-1 text-sm text-gray-600">
+          {reservation.quantity} {reservation.quantity === 1 ? 'unidade' : 'unidades'}
+          {' · '}{formatCurrency(reservation.price)}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusClasses[reservation.status] || 'bg-gray-100 text-gray-800'}`}>
+          {statusLabels[reservation.status] || 'Confirmada'}
+        </span>
+        {onCancel && reservation.status === 'confirmed' && (
           <button
             type="button"
             onClick={onCancel}
-            disabled={!cancellable}
-            className="mt-3 h-10 rounded-xl bg-red-50 px-4 text-sm font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+            disabled={!reservation.cancellable}
+            className="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
           >
-            Cancelar reserva
+            Cancelar item
           </button>
-          {!cancellable && (
-            <p className="mt-2 text-xs font-semibold text-orange-700">
-              O cancelamento só é permitido até às {RESERVATION_DEADLINE} do dia da reserva.
-            </p>
-          )}
-        </div>
-      )}
-    </article>
+        )}
+        {onCancel && reservation.status === 'confirmed' && !reservation.cancellable && (
+          <span className="text-xs text-orange-700">Cancelamento até {RESERVATION_DEADLINE}</span>
+        )}
+      </div>
+    </div>
   );
+}
+
+function OrderTotal({ reservations }) {
+  const total = reservations.reduce((sum, reservation) => sum + Number(reservation.price || 0), 0);
+  return (
+    <div className="mt-4 flex items-center justify-between border-t pt-3">
+      <span className="text-sm font-semibold text-gray-600">Total do pedido</span>
+      <span className="text-lg font-extrabold text-gray-900">{formatCurrency(total)}</span>
+    </div>
+  );
+}
+
+function formatCurrency(value) {
+  return `R$ ${Number(value || 0).toFixed(2).replace('.', ',')}`;
 }

@@ -12,22 +12,25 @@ export default function StudentProductCard({ product, onOpenDetails }) {
     <button
       type="button"
       onClick={() => onOpenDetails(product)}
-      className="product-card group flex min-h-[292px] w-full flex-col items-center justify-between p-5 text-center outline-none ring-primary-200 transition focus:ring-4"
+      className="product-card group flex min-h-[340px] w-full flex-col items-center justify-between p-4 text-center outline-none ring-primary-200 transition focus:ring-4 sm:p-5"
     >
       {product.image ? (
-        <img
-          src={product.image}
-          alt={product.name}
-          className="h-40 w-40 rounded-lg object-cover transition duration-300 group-hover:scale-[1.02] sm:h-44 sm:w-44"
-        />
+        <div className="flex h-52 w-full max-w-[15rem] items-center justify-center overflow-hidden rounded-2xl bg-primary-50 p-3 sm:h-56">
+          <img
+            src={product.image}
+            alt={product.name}
+            className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+        </div>
       ) : (
-        <div className="grid h-40 w-40 place-items-center rounded-lg bg-gray-100 text-sm font-bold text-gray-400 sm:h-44 sm:w-44">
+        <div className="grid h-52 w-full max-w-[15rem] place-items-center rounded-2xl bg-primary-50 text-sm font-bold text-gray-400 sm:h-56">
           Sem foto
         </div>
       )}
 
       <div className="mt-4 w-full">
-        <h3 className="text-lg font-bold text-gray-900">{product.name}</h3>
+        <h3 className="break-words text-lg font-bold text-gray-900">{product.name}</h3>
         <p className="mt-3 text-xl font-extrabold text-primary-700">
           R$ {product.price.toFixed(2).replace('.', ',')}
         </p>

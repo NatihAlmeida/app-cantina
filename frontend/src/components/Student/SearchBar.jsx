@@ -47,7 +47,7 @@ export default function SearchBar({ searchTerm, setSearchTerm, results = [], onS
                   <img
                     src={product.image}
                     alt={product.name}
-                    className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                    className="h-11 w-11 shrink-0 rounded-lg bg-primary-50 p-1 object-contain"
                   />
                 ) : (
                   <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gray-100 text-[9px] font-bold text-gray-400">

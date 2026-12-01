@@ -118,7 +118,7 @@ class PersistencePasswordResetAndReportIntegrationTest {
     }
 
     @Test
-    void relatorioContaSomenteReservasRetiradas() {
+    void relatorioEFiltradoPorProdutoEDataEContaSomenteReservasRetiradas() {
         User student = userRepository.save(User.builder()
             .name("Aluno Venda")
             .email("venda@example.com")
@@ -127,7 +127,7 @@ class PersistencePasswordResetAndReportIntegrationTest {
             .role(Role.STUDENT)
             .build());
 
-        Product product = productRepository.save(Product.builder()
+        Product pastel = productRepository.save(Product.builder()
             .name("Pastel")
             .description("Pastel teste")
             .price(new BigDecimal("10.00"))
@@ -136,10 +136,19 @@ class PersistencePasswordResetAndReportIntegrationTest {
             .quantity(20)
             .build());
 
+        Product coxinha = productRepository.save(Product.builder()
+            .name("Coxinha")
+            .description("Coxinha teste")
+            .price(new BigDecimal("8.00"))
+            .category("Salgados")
+            .status(ProductStatus.ACTIVE)
+            .quantity(20)
+            .build());
+
         reservationRepository.save(Reservation.builder()
             .student(student)
-            .product(product)
-            .productName(product.getName())
+            .product(pastel)
+            .productName(pastel.getName())
             .quantity(2)
             .unitPrice(new BigDecimal("10.00"))
             .totalPrice(new BigDecimal("20.00"))
@@ -150,8 +159,8 @@ class PersistencePasswordResetAndReportIntegrationTest {
 
         reservationRepository.save(Reservation.builder()
             .student(student)
-            .product(product)
-            .productName(product.getName())
+            .product(pastel)
+            .productName(pastel.getName())
             .quantity(3)
             .unitPrice(new BigDecimal("10.00"))
             .totalPrice(new BigDecimal("30.00"))
@@ -160,13 +169,52 @@ class PersistencePasswordResetAndReportIntegrationTest {
             .status(ReservationStatus.CONFIRMED)
             .build());
 
+        reservationRepository.save(Reservation.builder()
+            .student(student)
+            .product(coxinha)
+            .productName(coxinha.getName())
+            .quantity(4)
+            .unitPrice(new BigDecimal("8.00"))
+            .totalPrice(new BigDecimal("32.00"))
+            .pickupDate(LocalDate.now().minusDays(1))
+            .pickupTime(LocalTime.of(20, 0))
+            .status(ReservationStatus.PICKED_UP)
+            .build());
+
         entityManager.flush();
         entityManager.clear();
 
         var report = dashboardService.salesByProduct();
-        assertThat(report).hasSize(1);
-        assertThat(report.get(0).productName()).isEqualTo("Pastel");
-        assertThat(report.get(0).quantitySold()).isEqualTo(2);
-        assertThat(report.get(0).revenue()).isEqualByComparingTo("20.00");
+        assertThat(report).hasSize(2);
+        assertThat(report).anySatisfy(item -> {
+            assertThat(item.productName()).isEqualTo("Pastel");
+            assertThat(item.quantitySold()).isEqualTo(2);
+            assertThat(item.revenue()).isEqualByComparingTo("20.00");
+        });
+        assertThat(report).anySatisfy(item -> {
+            assertThat(item.productName()).isEqualTo("Coxinha");
+            assertThat(item.quantitySold()).isEqualTo(4);
+            assertThat(item.revenue()).isEqualByComparingTo("32.00");
+        });
+
+        var filtered = dashboardService.salesByProduct(
+            LocalDate.now(), LocalDate.now(), pastel.getId());
+        assertThat(filtered).hasSize(1);
+        assertThat(filtered.get(0).productName()).isEqualTo("Pastel");
+        assertThat(filtered.get(0).quantitySold()).isEqualTo(2);
+
+        var dateFiltered = dashboardService.salesByProduct(
+            LocalDate.now(), LocalDate.now(), null);
+        assertThat(dateFiltered).hasSize(1);
+        assertThat(dateFiltered.get(0).productName()).isEqualTo("Pastel");
+
+        var endDateFiltered = dashboardService.salesByProduct(
+            null, LocalDate.now().minusDays(1), null);
+        assertThat(endDateFiltered).hasSize(1);
+        assertThat(endDateFiltered.get(0).productName()).isEqualTo("Coxinha");
+
+        var noMatchingDate = dashboardService.salesByProduct(
+            LocalDate.now().plusDays(1), LocalDate.now().plusDays(2), null);
+        assertThat(noMatchingDate).isEmpty();
     }
 }

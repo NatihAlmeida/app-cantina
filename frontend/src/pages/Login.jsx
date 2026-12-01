@@ -187,7 +187,7 @@ function AdminLoginModal({ isOpen, onClose, login, loading }) {
               <input
                 type="email"
                 className="h-12 w-full rounded-xl border border-gray-200 px-4 text-base text-gray-700 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-                placeholder="seu.email@ifsc.edu.br"
+                placeholder="seu@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"

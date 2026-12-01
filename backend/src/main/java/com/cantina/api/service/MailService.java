@@ -48,8 +48,11 @@ public class MailService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(properties.mail().from(), properties.mail().fromName());
             helper.setTo(to);
-            helper.setSubject("Recuperacao de senha - Cantina do Nenem");
-            helper.setText(buildHtml(name, link, properties.mail().resetTokenMinutes()), true);
+            helper.setSubject("Redefinição de senha - Cantina do Neném");
+            helper.setText(
+                buildPlainText(name, link, properties.mail().resetTokenMinutes()),
+                buildHtml(name, link, properties.mail().resetTokenMinutes())
+            );
             mailSender.send(message);
             log.info("E-mail de recuperacao enviado para {}", mask(to));
         } catch (MailAuthenticationException ex) {
@@ -63,21 +66,63 @@ public class MailService {
     }
 
     private String buildHtml(String name, String link, long minutes) {
+        String safeName = escapeHtml(name == null || name.isBlank() ? "" : name);
+        String safeLink = escapeHtml(link);
         return """
-            <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937">
-              <h2 style="color:#087765;margin:0 0 16px">Cantina do Ne&#769;nem</h2>
-              <p>Ola&#769;, <strong>%s</strong>.</p>
-              <p>Recebemos um pedido de redefinic&#807;a&#771;o de senha para a sua conta.</p>
-              <p style="margin:28px 0">
-                <a href="%s" style="background:#087765;color:#fff;padding:14px 24px;border-radius:12px;
-                   text-decoration:none;font-weight:bold;display:inline-block">Redefinir minha senha</a>
-              </p>
-              <p style="font-size:13px;color:#6b7280">
-                Este link expira em %d minutos e so&#769; pode ser usado uma vez.<br>
-                Se voce&#770; na&#771;o pediu a redefinic&#807;a&#771;o, ignore este e-mail: nada sera&#769; alterado.
-              </p>
-            </div>
-            """.formatted(name, link, minutes);
+            <!doctype html>
+            <html lang="pt-BR">
+              <body style="margin:0;padding:0;background:#fff7ed;font-family:Arial,Helvetica,sans-serif;color:#292524">
+                <div style="display:none;max-height:0;overflow:hidden;opacity:0">Redefina sua senha da Cantina do Neném com segurança.</div>
+                <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background:#fff7ed;padding:32px 12px">
+                  <tr><td align="center">
+                    <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border:1px solid #fed7aa;border-radius:18px;overflow:hidden">
+                      <tr><td style="background:#ea580c;padding:26px 30px;color:#ffffff">
+                        <p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:bold;color:#ffedd5">Cantina do Neném</p>
+                        <h1 style="margin:0;font-size:24px;line-height:1.3;color:#ffffff">Redefinição de senha</h1>
+                      </td></tr>
+                      <tr><td style="padding:30px">
+                        <p style="margin:0 0 16px;font-size:16px;line-height:1.6">Olá%s%s,</p>
+                        <p style="margin:0 0 22px;font-size:15px;line-height:1.7;color:#57534e">Recebemos uma solicitação para criar uma nova senha para sua conta. Clique no botão abaixo para continuar.</p>
+                        <p style="margin:28px 0;text-align:center">
+                          <a href="%s" style="display:inline-block;background:#ea580c;color:#ffffff;padding:15px 25px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:15px">Redefinir minha senha</a>
+                        </p>
+                        <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#78716c">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+                        <p style="margin:0 0 24px;overflow-wrap:anywhere;font-size:12px;line-height:1.6"><a href="%s" style="color:#c2410c">%s</a></p>
+                        <div style="border-top:1px solid #fed7aa;padding-top:18px">
+                          <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#78716c">Este link expira em %d minutos e só pode ser usado uma vez.</p>
+                          <p style="margin:0;font-size:13px;line-height:1.6;color:#78716c">Se você não solicitou a redefinição, ignore este e-mail. Sua senha atual continuará a mesma.</p>
+                        </div>
+                      </td></tr>
+                    </table>
+                    <p style="margin:18px 0 0;font-size:11px;color:#a8a29e">Mensagem automática da Cantina do Neném. Não responda a este e-mail.</p>
+                  </td></tr>
+                </table>
+              </body>
+            </html>
+            """.formatted(
+                safeName.isBlank() ? "" : " ",
+                safeName,
+                safeLink,
+                safeLink,
+                safeLink,
+                minutes
+            );
+    }
+
+    private String buildPlainText(String name, String link, long minutes) {
+        String greeting = name == null || name.isBlank() ? "Olá!" : "Olá " + name + ",";
+        return greeting + "\n\nRecebemos uma solicitação para redefinir a senha da sua conta na Cantina do Neném.\n\n"
+            + "Para criar uma nova senha, acesse: " + link + "\n\n"
+            + "Este link expira em " + minutes + " minutos e só pode ser usado uma vez.\n"
+            + "Se você não solicitou a redefinição, ignore este e-mail.";
+    }
+
+    private String escapeHtml(String value) {
+        return value.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;");
     }
 
     private String conciseMessage(Throwable error) {

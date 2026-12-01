@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * Configuracao centralizada (prefixo "app" no application.yml).
- * Nenhuma regra de negocio fica hardcoded no codigo: horario limite,
- * janela de retirada e limite de ausencias sao parametrizaveis por ambiente.
+ * Os horarios da cantina ficam centralizados no application.yml para manter
+ * a regra do servidor alinhada com a interface; o limite de ausencias e configuravel.
  */
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(Jwt jwt, Cors cors, Mail mail, Canteen canteen, Seed seed) {
