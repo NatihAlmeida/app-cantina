@@ -24,6 +24,13 @@ public class MailService {
     private final JavaMailSender mailSender;
     private final AppProperties properties;
 
+    @org.springframework.beans.factory.annotation.Value("${MAIL_API_URL:}")
+    private String mailApiUrl;
+
+    @org.springframework.beans.factory.annotation.Value("${MAIL_API_SECRET:}")
+    private String mailApiSecret;
+
+
     public MailService(JavaMailSender mailSender, AppProperties properties) {
         this.mailSender = mailSender;
         this.properties = properties;
@@ -39,7 +46,12 @@ public class MailService {
             + "?token=" + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
 
         if (!properties.mail().enabled()) {
-            log.warn("[MAIL DESABILITADO] Link de recuperacao para {}: {}", to, link);
+            log.warn("Envio de e-mail desabilitado.");
+            return;
+        }
+
+        if (!mailApiUrl.isBlank() || !mailApiSecret.isBlank()) {
+            sendViaAppsScript(to, link);
             return;
         }
 
@@ -62,6 +74,60 @@ public class MailService {
         } catch (MailException | MessagingException | UnsupportedEncodingException ex) {
             log.error("SMTP ERRO: falha ao enviar recuperacao para {}: {}", mask(to), conciseMessage(ex));
             log.debug("Detalhes do envio SMTP", ex);
+        }
+    }
+
+    private void sendViaAppsScript(String to, String link) {
+        try {
+            if (mailApiUrl.isBlank() || mailApiSecret.isBlank()) {
+                log.error("MAIL API: configuracao incompleta.");
+                return;
+            }
+
+            var uri = java.net.URI.create(mailApiUrl);
+
+            if (!"https".equals(uri.getScheme())
+                || !"script.google.com".equals(uri.getHost())
+                || !uri.getPath().endsWith("/exec")) {
+                log.error("MAIL API: URL invalida.");
+                return;
+            }
+
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+            String json = mapper.writeValueAsString(java.util.Map.of(
+                "secret", mailApiSecret,
+                "email", to,
+                "resetUrl", link
+            ));
+
+            var client = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(15))
+                .followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
+                .build();
+
+            var request = java.net.http.HttpRequest.newBuilder(uri)
+                .timeout(java.time.Duration.ofSeconds(60))
+                .header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                .build();
+
+            var response = client.send(request,
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200
+                && mapper.readTree(response.body()).path("success").asBoolean(false)) {
+                log.info("MAIL API OK: e-mail enviado para {}", mask(to));
+            } else {
+                log.error("MAIL API ERRO: envio nao confirmado.");
+            }
+
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            log.error("MAIL API: envio interrompido.");
+        } catch (Exception ex) {
+            log.error("MAIL API: falha no envio ({})",
+                ex.getClass().getSimpleName());
         }
     }
 

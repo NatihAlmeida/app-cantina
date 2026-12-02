@@ -21,6 +21,13 @@ public class MailStartupDiagnostic implements ApplicationRunner {
 
     private final JavaMailSenderImpl mailSender;
     private final AppProperties properties;
+
+    @org.springframework.beans.factory.annotation.Value("${MAIL_API_URL:}")
+    private String mailApiUrl;
+
+    @org.springframework.beans.factory.annotation.Value("${MAIL_API_SECRET:}")
+    private String mailApiSecret;
+
     private final String username;
     private final String password;
 
@@ -38,6 +45,15 @@ public class MailStartupDiagnostic implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (!properties.mail().enabled()) {
             log.info("E-mail desabilitado (MAIL_ENABLED=false). Recuperacao gera token, mas nao envia mensagem.");
+            return;
+        }
+
+        if (!mailApiUrl.isBlank() || !mailApiSecret.isBlank()) {
+            if (mailApiUrl.isBlank() || mailApiSecret.isBlank()) {
+                log.error("MAIL API: configuracao incompleta.");
+            } else {
+                log.info("MAIL API: Google Apps Script configurado.");
+            }
             return;
         }
 
