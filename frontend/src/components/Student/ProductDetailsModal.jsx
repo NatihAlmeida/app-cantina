@@ -1,3 +1,4 @@
+import ProductImage from "../ProductImage";
 import { useEffect, useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 
@@ -42,7 +43,7 @@ export default function ProductDetailsModal({ product, isOpen, onClose, onAddToC
         </h2>
 
         {product.image ? (
-          <img
+          <ProductImage
             src={product.image}
             alt={product.name}
             className="mx-auto mt-4 h-56 w-full max-w-[340px] rounded-2xl bg-primary-50 p-3 object-contain sm:h-[240px]"

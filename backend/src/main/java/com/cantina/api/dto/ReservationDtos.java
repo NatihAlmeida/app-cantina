@@ -55,7 +55,7 @@ public final class ReservationDtos {
                 reservation.getId(),
                 reservation.getProduct().getId(),
                 reservation.getProductName(),
-                reservation.getProduct().getImageUrl(),
+                com.cantina.api.util.ProductImageSupport.reference(reservation.getProduct()),
                 reservation.getQuantity(),
                 reservation.getUnitPrice(),
                 reservation.getTotalPrice(),

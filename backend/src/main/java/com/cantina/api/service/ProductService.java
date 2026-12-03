@@ -71,7 +71,9 @@ public class ProductService {
         product.setIngredients(request.ingredients());
         product.setPrice(request.price());
         product.setCategory(request.category());
-        product.setImageUrl(request.imageUrl());
+        if (!com.cantina.api.util.ProductImageSupport.isReferenceFor(id, request.imageUrl())) {
+            product.setImageUrl(request.imageUrl());
+        }
         product.setQuantity(request.quantity());
         product.setAvailableAt(request.availableAt());
         if (request.status() != null) {
@@ -99,6 +101,11 @@ public class ProductService {
         Product product = getEntity(id);
         product.setStatus(status);
         return ProductResponse.from(productRepository.save(product));
+    }
+
+    @Transactional(readOnly = true)
+    public String imageData(Long id) {
+        return getEntity(id).getImageUrl();
     }
 
     Product getEntity(Long id) {

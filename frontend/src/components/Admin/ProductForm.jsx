@@ -1,3 +1,5 @@
+import { compressImage } from "../../utils/compressImage";
+import ProductImage from "../ProductImage";
 import { useContext, useMemo, useState } from 'react';
 import { FaCloudUploadAlt, FaMinus, FaPlus } from 'react-icons/fa';
 import { ProductContext } from '../../context/ProductContext';
@@ -99,7 +101,7 @@ export default function ProductForm({ productToEdit, onClose }) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => updateField('image', reader.result);
-    reader.readAsDataURL(file);
+    compressImage(file).then((optimized) => reader.readAsDataURL(optimized));
   };
 
   const toggleDietary = (option) => {
@@ -216,7 +218,7 @@ export default function ProductForm({ productToEdit, onClose }) {
               className="flex min-h-52 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary-200 bg-primary-50/50 p-4 text-center transition hover:border-primary-500"
             >
               {imagePreview ? (
-                <img
+                <ProductImage
                   src={imagePreview}
                   alt="Prévia do produto"
                   className="h-44 w-full rounded-xl bg-white p-2 object-contain"
@@ -237,7 +239,7 @@ export default function ProductForm({ productToEdit, onClose }) {
               />
             </label>
             <input
-              type="url"
+              type="text" inputMode="url" pattern="(https?://[^\s]+|data:image/[^\s]+|/api/v1/products/[0-9]+/image\?v=[0-9a-f]+)"
               placeholder="Ou cole uma URL da imagem"
               value={formData.image.startsWith('data:') ? '' : formData.image}
               onChange={(e) => updateField('image', e.target.value)}

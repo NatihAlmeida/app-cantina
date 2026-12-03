@@ -1,3 +1,4 @@
+import ProductImage from "../ProductImage";
 import { useMemo, useState } from 'react';
 import { FaCalendarAlt, FaClock, FaRegTrashAlt, FaShoppingBag, FaTimes } from 'react-icons/fa';
 import {
@@ -108,7 +109,7 @@ export default function ReservationCart({
               {items.map((item) => (
                 <article key={item.id} className="flex items-start gap-3 py-4 sm:gap-4">
                   {item.image ? (
-                    <img
+                    <ProductImage
                       src={item.image}
                       alt={item.name}
                       className="h-20 w-20 shrink-0 rounded-xl bg-primary-50 p-1 object-contain"
