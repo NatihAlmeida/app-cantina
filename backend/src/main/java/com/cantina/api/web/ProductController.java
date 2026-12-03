@@ -22,6 +22,40 @@ public class ProductController {
         this.productService = productService;
     }
 
+    @GetMapping("/{id}/image")
+    public org.springframework.http.ResponseEntity<byte[]> image(
+            @PathVariable Long id) {
+
+        String data = productService.imageData(id);
+
+        if (!com.cantina.api.util.ProductImageSupport.isEmbedded(data)) {
+            return org.springframework.http.ResponseEntity
+                .notFound().build();
+        }
+
+        try {
+            int separator = data.indexOf(',');
+            String mime = data.substring(5, data.indexOf(';'));
+
+            byte[] bytes = java.util.Base64.getDecoder()
+                .decode(data.substring(separator + 1));
+
+            return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType
+                    .parseMediaType(mime))
+                .cacheControl(org.springframework.http.CacheControl
+                    .maxAge(java.time.Duration.ofHours(1))
+                    .cachePrivate())
+                .header("Vary", "Authorization")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(bytes);
+
+        } catch (IllegalArgumentException ex) {
+            return org.springframework.http.ResponseEntity
+                .notFound().build();
+        }
+    }
+
     /** GET /api/v1/products - cardapio do aluno (somente ativos). */
     @GetMapping
     public List<ProductResponse> listActive() {

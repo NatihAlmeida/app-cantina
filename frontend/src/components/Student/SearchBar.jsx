@@ -1,3 +1,4 @@
+import ProductImage from "../ProductImage";
 import { useState } from 'react';
 import { FaSearch } from 'react-icons/fa';
 
@@ -44,7 +45,7 @@ export default function SearchBar({ searchTerm, setSearchTerm, results = [], onS
                 className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-gray-50"
               >
                 {product.image ? (
-                  <img
+                  <ProductImage
                     src={product.image}
                     alt={product.name}
                     className="h-11 w-11 shrink-0 rounded-lg bg-primary-50 p-1 object-contain"

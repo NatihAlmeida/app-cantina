@@ -1,3 +1,4 @@
+import ProductImage from "../ProductImage";
 import { useContext, useEffect, useState } from 'react';
 import { FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 import { ProductContext } from '../../context/ProductContext';
@@ -54,7 +55,7 @@ export default function ReservationList() {
             {order.reservations.map((reservation) => (
               <div key={reservation.id} className="flex flex-col gap-3 border-b border-gray-100 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  {reservation.image && <img src={reservation.image} alt={reservation.productName} className="h-14 w-14 shrink-0 rounded-lg bg-primary-50 p-1 object-contain" />}
+                  {reservation.image && <ProductImage src={reservation.image} alt={reservation.productName} className="h-14 w-14 shrink-0 rounded-lg bg-primary-50 p-1 object-contain" />}
                   <div>
                     <p className="font-bold text-gray-900">{reservation.productName}</p>
                     <p className="text-sm text-gray-600">{reservation.quantity} unidade{reservation.quantity > 1 ? 's' : ''} · R$ {Number(reservation.price || 0).toFixed(2).replace('.', ',')}</p>

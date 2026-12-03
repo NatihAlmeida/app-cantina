@@ -1,3 +1,4 @@
+import ProductImage from "../ProductImage";
 import { useContext, useState } from 'react';
 import { FaEdit, FaTrash, FaToggleOff, FaToggleOn } from 'react-icons/fa';
 import { ProductContext } from '../../context/ProductContext';
@@ -26,7 +27,7 @@ export default function ProductCard({ product }) {
     <>
       <article className="flex flex-col gap-4 rounded-2xl bg-gray-50 p-4 transition hover:bg-white hover:shadow-md sm:flex-row sm:items-center">
         {product.image ? (
-          <img src={product.image} alt={product.name} className="h-28 w-full rounded-xl bg-primary-50 p-2 object-contain sm:h-20 sm:w-20" />
+          <ProductImage src={product.image} alt={product.name} className="h-28 w-full rounded-xl bg-primary-50 p-2 object-contain sm:h-20 sm:w-20" />
         ) : (
           <div className="grid h-28 w-full place-items-center rounded-xl bg-primary-50 text-xs font-bold text-gray-400 sm:h-20 sm:w-20">
             Sem foto

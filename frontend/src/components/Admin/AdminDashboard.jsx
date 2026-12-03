@@ -1,3 +1,4 @@
+import ProductImage from "../ProductImage";
 import { useContext, useEffect, useState } from 'react';
 import {
   FaBox,
@@ -450,7 +451,7 @@ function ReservationRow({ reservation, onPickedUp, onNotPickedUp }) {
     <article className="grid gap-4 rounded-xl border border-gray-100 bg-white p-3 lg:grid-cols-[1fr_auto] lg:items-center">
       <div className="flex items-center gap-3">
         {reservation.image && (
-          <img src={reservation.image} alt={reservation.productName} className="h-14 w-14 shrink-0 rounded-xl bg-primary-50 p-1 object-contain" />
+          <ProductImage src={reservation.image} alt={reservation.productName} className="h-14 w-14 shrink-0 rounded-xl bg-primary-50 p-1 object-contain" />
         )}
         <div>
           <p className="font-bold text-gray-900">{reservation.productName}</p>

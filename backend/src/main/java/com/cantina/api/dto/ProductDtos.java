@@ -57,7 +57,7 @@ public final class ProductDtos {
         public static ProductResponse from(Product product) {
             return new ProductResponse(
                 product.getId(), product.getName(), product.getDescription(), product.getIngredients(),
-                product.getPrice(), product.getCategory(), product.getImageUrl(), product.getStatus(),
+                product.getPrice(), product.getCategory(), com.cantina.api.util.ProductImageSupport.reference(product), product.getStatus(),
                 product.getQuantity(), product.isAvailable(), product.getAvailableAt(),
                 new LinkedHashSet<>(product.getDietaryTags()));
         }
