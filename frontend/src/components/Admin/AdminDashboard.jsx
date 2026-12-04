@@ -121,8 +121,6 @@ export default function AdminDashboard() {
     if (activeTab !== 'reports') return undefined;
 
     let cancelled = false;
-    setSalesReport(null);
-    setSalesReportError('');
     dashboardSalesByProductRequest(getAccessToken(), reportFilters)
       .then((result) => {
         if (!cancelled) setSalesReport(result);
@@ -137,17 +135,33 @@ export default function AdminDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, reportFilters.startDate, reportFilters.endDate, reportFilters.productId, reportRefreshKey]);
+  }, [activeTab, reportFilters, reportRefreshKey]);
+
+  const resetSalesReport = () => {
+    setSalesReport(null);
+    setSalesReportError('');
+  };
+
+  const selectTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    if (nextTab === 'reports') resetSalesReport();
+    setActiveTab(nextTab);
+  };
 
   const updateReportFilter = (field, value) => {
+    resetSalesReport();
     setReportFilters((current) => ({ ...current, [field]: value }));
   };
 
   const clearReportFilters = () => {
+    resetSalesReport();
     setReportFilters({ startDate: '', endDate: '', productId: '' });
   };
 
-  const refreshSalesReport = () => setReportRefreshKey((current) => current + 1);
+  const refreshSalesReport = () => {
+    resetSalesReport();
+    setReportRefreshKey((current) => current + 1);
+  };
 
   const loadReservationsPage = () => {
     searchReservationsRequest(
@@ -207,12 +221,12 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-cantina-beige">
       <Header title="Cantina do Neném" />
-      <AdminNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <AdminNav activeTab={activeTab} setActiveTab={selectTab} />
       <main className="p-4 sm:p-6 lg:p-8">
         {activeTab === 'dashboard' && (
           <>
             <StatsGrid stats={stats || {}} />
-            <ShortcutsRow students={students} setActiveTab={setActiveTab} />
+            <ShortcutsRow students={students} setActiveTab={selectTab} />
           </>
         )}
 

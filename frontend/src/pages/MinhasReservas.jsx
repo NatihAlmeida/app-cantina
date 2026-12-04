@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaCalendarAlt, FaCheckCircle, FaClock, FaRegCalendarAlt } from 'react-icons/fa';
+import { FaArrowLeft, FaCalendarAlt, FaClock, FaRegCalendarAlt } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import { ProductContext, RESERVATION_DEADLINE } from '../context/ProductContext';
 import Header from '../components/UI/Header';

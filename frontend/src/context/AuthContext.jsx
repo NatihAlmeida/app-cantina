@@ -41,26 +41,21 @@ const refreshSession = (token) => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() =>
-    Boolean(localStorage.getItem(STORAGE_KEYS.refreshToken))
+  const [initialRefreshToken] = useState(() =>
+    localStorage.getItem(STORAGE_KEYS.refreshToken)
   );
+  const [loading, setLoading] = useState(Boolean(initialRefreshToken));
 
   useEffect(() => {
+    if (!initialRefreshToken) return undefined;
+
     let active = true;
 
-    const storedRefreshToken =
-      localStorage.getItem(STORAGE_KEYS.refreshToken);
-
-    if (!storedRefreshToken) {
-      setLoading(false);
-      return;
-    }
-
-    refreshSession(storedRefreshToken)
+    refreshSession(initialRefreshToken)
       .then((data) => {
         if (!active) return;
 
-        if (localStorage.getItem(STORAGE_KEYS.refreshToken) !== storedRefreshToken) {
+        if (localStorage.getItem(STORAGE_KEYS.refreshToken) !== initialRefreshToken) {
           return;
         }
 
@@ -72,7 +67,7 @@ export const AuthProvider = ({ children }) => {
         if (!active) return;
 
         if (
-          localStorage.getItem(STORAGE_KEYS.refreshToken) === storedRefreshToken &&
+          localStorage.getItem(STORAGE_KEYS.refreshToken) === initialRefreshToken &&
           (error.status === 401 || error.status === 403)
         ) {
           localStorage.removeItem(STORAGE_KEYS.refreshToken);
@@ -87,7 +82,7 @@ export const AuthProvider = ({ children }) => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialRefreshToken]);
 
   const login = async (email, password, requestedRole = 'student') => {
     setLoading(true);
